@@ -33,8 +33,8 @@ const DEFAULT_DEADLINE_KEYWORDS = 'deadline, due, submit by, 截止, 截止日�
 
 const DEFAULT_SETTINGS = {
   language: 'auto',
-  homeNotePath: "Today's Home.md",
-  storageNotePath: "Today's Home Inbox.md",
+  homeNotePath: "Todays Home.md",
+  storageNotePath: "Todays Home Inbox.md",
   scheduleHeading: 'Schedule',
   memoHeading: 'Notes',
   taskHeading: 'Tasks',
@@ -49,8 +49,8 @@ const DEFAULT_SETTINGS = {
 
 const PRESETS = {
   en: {
-    homeNotePath: "Today's Home.md",
-    storageNotePath: "Today's Home Inbox.md",
+    homeNotePath: "Todays Home.md",
+    storageNotePath: "Todays Home Inbox.md",
     scheduleHeading: 'Schedule',
     memoHeading: 'Notes',
     taskHeading: 'Tasks',
@@ -112,8 +112,8 @@ const PRESETS = {
 
 const MESSAGES = {
   en: {
-    pluginTitle: "Today's Home",
-    ribbonTitle: "Open Today's Home",
+    pluginTitle: "Todays Home",
+    ribbonTitle: "Open Todays Home",
     cmdOpen: 'Open home',
     cmdAddEvent: 'Add event',
     cmdAddMemo: 'Add note',
@@ -261,8 +261,8 @@ const MESSAGES = {
     settingsSupportBtn: 'Support developer',
   },
   zh: {
-    pluginTitle: "Today's Home",
-    ribbonTitle: "打开 Today's Home",
+    pluginTitle: "Todays Home",
+    ribbonTitle: "打开 Todays Home",
     cmdOpen: '打开主页',
     cmdAddEvent: '添加日程',
     cmdAddMemo: '添加笔记',
@@ -409,8 +409,8 @@ const MESSAGES = {
     settingsSupportBtn: '支持开发者',
   },
   de: {
-    pluginTitle: "Today's Home",
-    ribbonTitle: "Today's Home öffnen",
+    pluginTitle: "Todays Home",
+    ribbonTitle: "Todays Home öffnen",
     cmdOpen: 'Startseite öffnen',
     cmdAddEvent: 'Termin hinzufügen',
     cmdAddMemo: 'Notiz hinzufügen',
@@ -557,8 +557,8 @@ const MESSAGES = {
     settingsSupportBtn: 'Entwicklung unterstützen',
   },
   ru: {
-    pluginTitle: "Today's Home",
-    ribbonTitle: "Открыть Today's Home",
+    pluginTitle: "Todays Home",
+    ribbonTitle: "Открыть Todays Home",
     cmdOpen: 'Открыть главную',
     cmdAddEvent: 'Добавить событие',
     cmdAddMemo: 'Добавить заметку',
@@ -705,8 +705,8 @@ const MESSAGES = {
     settingsSupportBtn: 'Поддержать разработчика',
   },
   ja: {
-    pluginTitle: "Today's Home",
-    ribbonTitle: "Today's Home を開く",
+    pluginTitle: "Todays Home",
+    ribbonTitle: "Todays Home を開く",
     cmdOpen: 'ホームを開く',
     cmdAddEvent: '予定を追加',
     cmdAddMemo: 'メモを追加',
@@ -1656,7 +1656,7 @@ class CaptureModal extends Modal {
           new Notice(isMemo ? t.noticeSavedMemo : t.noticeSavedTask);
         }
       } catch (error) {
-        console.error("Today's Home: failed to save entry", error);
+        console.error("Todays Home: failed to save entry", error);
         new Notice(t.noticeSaveFailed);
         save.disabled = false;
       }
@@ -1828,7 +1828,7 @@ class TodaysHomeView extends MarkdownRenderChild {
       this.render();
     } catch (error) {
       if (revision !== this.revision) return;
-      console.error("Today's Home: failed to read notes", error);
+      console.error("Todays Home: failed to read notes", error);
       this.root.empty();
       const box = this.root.createDiv({ cls: 'todays-home-error' });
       box.createEl('p', { text: t.loadError });
@@ -2484,7 +2484,7 @@ class TodaysHomeSettingTab extends PluginSettingTab {
       .setName(t.settingsHomePathName)
       .setDesc(t.settingsHomePathDesc)
       .addText(text => text
-        .setPlaceholder("Today's Home.md")
+        .setPlaceholder("Todays Home.md")
         .setValue(settings.homeNotePath)
         .onChange(async value => {
           settings.homeNotePath = value;
@@ -2495,7 +2495,7 @@ class TodaysHomeSettingTab extends PluginSettingTab {
       .setName(t.settingsStoragePathName)
       .setDesc(t.settingsStoragePathDesc)
       .addText(text => text
-        .setPlaceholder("Today's Home Inbox.md")
+        .setPlaceholder("Todays Home Inbox.md")
         .setValue(settings.storageNotePath)
         .onChange(async value => {
           settings.storageNotePath = value;
@@ -2764,7 +2764,7 @@ class TodaysHomePlugin extends Plugin {
         active: true,
       });
     } catch (error) {
-      console.error("Today's Home: failed to open home note", error);
+      console.error("Todays Home: failed to open home note", error);
       new Notice(config.t.noticeHomeOpenFailed);
     }
   }
@@ -2814,7 +2814,7 @@ class TodaysHomePlugin extends Plugin {
       const opts = Number.isInteger(line) ? { active: true, eState: { line } } : { active: true };
       await this.app.workspace.getLeaf(newLeaf).openFile(file, opts);
     } catch (error) {
-      console.error("Today's Home: failed to open storage note", error);
+      console.error("Todays Home: failed to open storage note", error);
       new Notice(config.t.noticeStorageOpenFailed);
     }
   }
@@ -2883,7 +2883,7 @@ class TodaysHomePlugin extends Plugin {
       });
       return updated;
     } catch (error) {
-      console.error("Today's Home: failed to toggle task", error);
+      console.error("Todays Home: failed to toggle task", error);
       return false;
     }
   }

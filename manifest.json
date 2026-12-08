@@ -1,7 +1,7 @@
 {
   "id": "todays-home",
-  "name": "Today's Home",
-  "version": "1.0.0",
+  "name": "Todays Home",
+  "version": "1.0.1",
   "minAppVersion": "1.8.7",
   "description": "Display today's schedule, upcoming deadlines, open tasks, and quick notes in one standalone dashboard with fast capture and one-click task completion.",
   "author": "TaigaKoizumi",

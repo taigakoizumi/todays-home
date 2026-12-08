@@ -9,6 +9,7 @@ const {
   PluginSettingTab,
   Setting,
   TFile,
+  getLanguage,
   normalizePath,
   setIcon,
 } = require('obsidian');
@@ -870,7 +871,9 @@ function resolveLocale(languageSetting) {
   if (SUPPORTED_LOCALES.includes(languageSetting)) return languageSetting;
   let detected = '';
   try {
-    detected = window.localStorage.getItem('language') || '';
+    if (typeof getLanguage === 'function') {
+      detected = getLanguage() || '';
+    }
   } catch {
     detected = '';
   }

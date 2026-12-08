@@ -1,0 +1,2892 @@
+'use strict';
+
+const {
+  MarkdownRenderChild,
+  MarkdownView,
+  Modal,
+  Notice,
+  Plugin,
+  PluginSettingTab,
+  Setting,
+  TFile,
+  normalizePath,
+  setIcon,
+} = require('obsidian');
+
+const CODE_BLOCK_LANG = 'todays-home';
+const DATE_MILLISECONDS = 24 * 60 * 60 * 1000;
+const SUPPORTED_LOCALES = ['en', 'zh', 'de', 'ru', 'ja'];
+const WEEKDAYS = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  zh: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+  de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+  ru: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+  ja: ['日', '月', '火', '水', '木', '金', '土'],
+};
+
+const DATE_HEADING_RE = /^(\d{4}-\d{2}-\d{2})(?:\b|\s|$)/;
+const TASK_DEADLINE_RE = /(?:📅\s*|\[due::\s*|(?:due|期限|截止|frist|срок)\s*[:：]\s*)(\d{4}-\d{2}-\d{2})(?!\d)\]?/i;
+const TASK_LINE_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[) (\]\s+\S.*)$/;
+const INLINE_TOKEN_RE = /(\[\[[^\]|]+(?:\|[^\]]+)?\]\]|\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/g;
+
+const DEFAULT_DEADLINE_KEYWORDS = 'deadline, due, submit by, 截止, 截止日期, Frist, Abgabe, дедлайн, срок, 提出期限, 申込期限, 応募期限, 締切, 締め切り, 〆切';
+
+const DEFAULT_SETTINGS = {
+  language: 'auto',
+  homeNotePath: "Today's Home.md",
+  storageNotePath: "Today's Home Inbox.md",
+  scheduleHeading: 'Schedule',
+  memoHeading: 'Notes',
+  taskHeading: 'Tasks',
+  taskScope: 'vault',
+  taskFolders: '',
+  excludedFolders: 'Templates',
+  deadlineWindowDays: 7,
+  deadlineKeywords: DEFAULT_DEADLINE_KEYWORDS,
+  excludeComment: '<!-- todays-home-ignore -->',
+  showFooterHint: true,
+};
+
+const PRESETS = {
+  en: {
+    homeNotePath: "Today's Home.md",
+    storageNotePath: "Today's Home Inbox.md",
+    scheduleHeading: 'Schedule',
+    memoHeading: 'Notes',
+    taskHeading: 'Tasks',
+    taskScope: 'vault',
+    taskFolders: '',
+    excludedFolders: 'Templates',
+    deadlineKeywords: DEFAULT_DEADLINE_KEYWORDS,
+    excludeComment: '<!-- todays-home-ignore -->',
+  },
+  zh: {
+    homeNotePath: '今日主页.md',
+    storageNotePath: '今日主页记录.md',
+    scheduleHeading: '日程',
+    memoHeading: '笔记',
+    taskHeading: '任务',
+    taskScope: 'vault',
+    taskFolders: '',
+    excludedFolders: 'Templates',
+    deadlineKeywords: DEFAULT_DEADLINE_KEYWORDS,
+    excludeComment: '<!-- todays-home-ignore -->',
+  },
+  de: {
+    homeNotePath: 'Heutige Startseite.md',
+    storageNotePath: 'Heutige Startseite Eingang.md',
+    scheduleHeading: 'Termine',
+    memoHeading: 'Notizen',
+    taskHeading: 'Aufgaben',
+    taskScope: 'vault',
+    taskFolders: '',
+    excludedFolders: 'Templates',
+    deadlineKeywords: DEFAULT_DEADLINE_KEYWORDS,
+    excludeComment: '<!-- todays-home-ignore -->',
+  },
+  ru: {
+    homeNotePath: 'Главная сегодня.md',
+    storageNotePath: 'Главная сегодня записи.md',
+    scheduleHeading: 'Расписание',
+    memoHeading: 'Заметки',
+    taskHeading: 'Задачи',
+    taskScope: 'vault',
+    taskFolders: '',
+    excludedFolders: 'Templates',
+    deadlineKeywords: DEFAULT_DEADLINE_KEYWORDS,
+    excludeComment: '<!-- todays-home-ignore -->',
+  },
+  ja: {
+    homeNotePath: '今日のホーム.md',
+    storageNotePath: '今日のホーム記録.md',
+    scheduleHeading: '予定',
+    memoHeading: 'メモ',
+    taskHeading: 'タスク',
+    taskScope: 'vault',
+    taskFolders: '',
+    excludedFolders: 'Templates',
+    deadlineKeywords: DEFAULT_DEADLINE_KEYWORDS,
+    excludeComment: '<!-- todays-home-ignore -->',
+  },
+};
+
+const MESSAGES = {
+  en: {
+    pluginTitle: "Today's Home",
+    ribbonTitle: "Open Today's Home",
+    cmdOpen: 'Open home',
+    cmdAddEvent: 'Add event',
+    cmdAddMemo: 'Add note',
+    cmdAddTask: 'Add task',
+    loading: 'Loading…',
+    refreshTitle: 'Refresh',
+    settingsTitle: 'Plugin settings',
+    settingsLabel: 'Settings',
+    statSchedule: 'Schedule',
+    statDeadlines: 'Deadlines',
+    statOverdue: 'Overdue',
+    statTasks: 'Open tasks',
+    statMemos: 'Notes',
+    scrollTo: label => `Scroll to ${label}`,
+    btnAddEvent: 'Add event',
+    btnAddMemo: 'Add note',
+    btnAddTask: 'Add task',
+    sectionSchedule: "Today's schedule",
+    sectionDeadlines: days => `Deadlines (next ${days} days)`,
+    sectionTasks: 'Open tasks',
+    sectionMemos: "Today's notes",
+    openScheduleBtn: 'Open schedule',
+    openScheduleTitle: "Open today's schedule section",
+    openMemoBtn: 'Open notes',
+    openMemoTitle: "Open today's notes section",
+    emptySchedule: 'No events scheduled for today.',
+    emptyDeadlines: days => `No deadlines within the next ${days} days.`,
+    emptyTasks: 'No open tasks.',
+    emptyMemos: 'No notes recorded for today.',
+    allDay: 'All day',
+    notePill: 'Note',
+    inProgress: 'Now',
+    deadlineBadge: 'Deadline',
+    taskKind: 'Task',
+    overdueDays: n => `${n}d overdue`,
+    todayLabel: 'Today',
+    tomorrowLabel: 'Tomorrow',
+    inDays: n => `In ${n}d`,
+    viewModeAria: 'Task view mode',
+    modeGrouped: 'By note',
+    modeDue: 'By due date',
+    filterAria: 'Filter tasks',
+    filterAll: 'All',
+    filterDue: 'With due date',
+    groupOverdue: 'Overdue',
+    groupDated: 'With due date',
+    openNoteBtn: 'Note',
+    openCompactBtn: 'Open',
+    openGenericTitle: label => `Open ${label} (Cmd/Ctrl+click for new tab)`,
+    openLineTitle: (path, heading, line) => `${path}${heading} (line ${line}) — Cmd/Ctrl+click for new tab`,
+    openPathTitle: (path, heading) => `Open ${path}${heading} (Cmd/Ctrl+click for new tab)`,
+    completeTaskAria: text => `Complete task: ${text}`,
+    unreadableWarning: count => `Could not read ${count} note(s).`,
+    loadError: 'Could not render the dashboard.',
+    retryBtn: 'Reload',
+    updatedAt: time => `Updated ${time}`,
+    footerHint: 'Text is non-clickable to prevent accidental taps (use ↗ buttons to open source notes)',
+    noticeTaskConflict: 'Could not update the task because the source note changed. Open the source note to edit it manually.',
+    toastCompleted: summary => `Done: ${summary}`,
+    toastUndo: 'Undo',
+    noticeTaskRestored: 'Task marked incomplete again.',
+    noticeTaskRestoreFailed: 'Could not undo task completion. Please check the source note.',
+    noticeStorageOpenFailed: 'Could not open the inbox note.',
+    noticeHomeOpenFailed: 'Could not open the home note.',
+    modalAddEventTitle: 'Add event',
+    modalEventLabel: 'Event',
+    modalEventPlaceholder: 'Meeting, appointment, or milestone…',
+    modalDateLabel: 'Date',
+    modalTimeLabel: 'Time (optional)',
+    modalTimePlaceholder: 'e.g. 09:00-10:30, 14:00, or leave empty for all day',
+    modalAllDayToggle: 'All day',
+    modalDeadlineToggle: 'Mark as deadline',
+    deadlineTagText: 'deadline',
+    modalAddMemoTitle: 'Add note',
+    modalAddTaskTitle: 'Add task',
+    modalMemoLabel: 'Note',
+    modalTaskLabel: 'Task',
+    modalMemoPlaceholder: 'Write a quick note or reminder…',
+    modalTaskPlaceholder: 'What needs to be done…',
+    modalDueLabel: 'Due date (optional)',
+    presetToday: 'Today',
+    presetTomorrow: 'Tomorrow',
+    preset3Days: '+3 days',
+    preset1Week: '+1 week',
+    presetClear: 'Clear',
+    btnCancel: 'Cancel',
+    btnSave: 'Save',
+    noticeSavedEvent: 'Event saved.',
+    noticeSavedMemo: 'Note saved.',
+    noticeSavedTask: 'Task saved.',
+    noticeSaveFailed: 'Could not save entry. Please try again.',
+    // Settings UI (Sentence case)
+    settingsQuickSetup: 'Quick setup',
+    settingsLanguageName: 'Display language',
+    settingsLanguageDesc: 'Choose the interface language or follow the app setting.',
+    settingsLanguageAuto: 'Auto (follow app language)',
+    settingsLanguageEn: 'English',
+    settingsLanguageZh: '简体中文 (Simplified Chinese)',
+    settingsLanguageDe: 'Deutsch (German)',
+    settingsLanguageRu: 'Русский (Russian)',
+    settingsLanguageJa: '日本語 (Japanese)',
+    settingsPresetName: 'Apply language preset',
+    settingsPresetDesc: 'Fill note paths and heading names with a starter template.',
+    settingsPresetApplyBtn: 'Apply',
+    settingsPresetLabels: {
+      en: 'English',
+      zh: '简体中文',
+      de: 'Deutsch',
+      ru: 'Русский',
+      ja: '日本語',
+    },
+    settingsPresetApplied: name => `Applied preset: ${name}.`,
+    settingsGeneralHeading: 'Dashboard & storage',
+    settingsHomePathName: 'Home note path',
+    settingsHomePathDesc: 'Note opened by the ribbon icon and command. Created automatically if missing.',
+    settingsStoragePathName: 'Storage note path',
+    settingsStoragePathDesc: 'Markdown note where events, notes, and quick tasks added from the dashboard are saved. Created automatically if missing.',
+    settingsScheduleHeadingName: 'Schedule heading',
+    settingsScheduleHeadingDesc: 'Level-3 heading (###) under each date section (## YYYY-MM-DD) for events.',
+    settingsMemoHeadingName: 'Notes heading',
+    settingsMemoHeadingDesc: 'Level-3 heading (###) under each date section (## YYYY-MM-DD) for quick notes.',
+    settingsTaskHeadingName: 'Tasks heading',
+    settingsTaskHeadingDesc: 'Level-3 heading (###) under each date section (## YYYY-MM-DD) for quick tasks.',
+    settingsTasksHeading: 'Tasks & deadlines',
+    settingsTaskScopeName: 'Task scan scope',
+    settingsTaskScopeDesc: 'Choose which notes are scanned for open checkboxes.',
+    settingsTaskScopeVault: 'Entire vault (excluding excluded folders)',
+    settingsTaskScopeFolders: 'Storage note and specified folders only',
+    settingsTaskFoldersName: 'Task folders',
+    settingsTaskFoldersDesc: 'Folders to scan when scope is set to specified folders (one per line or comma-separated).',
+    settingsExcludedFoldersName: 'Excluded folders',
+    settingsExcludedFoldersDesc: 'Folders to skip during scanning (one per line or comma-separated).',
+    settingsDeadlineDaysName: 'Upcoming deadline window (days)',
+    settingsDeadlineDaysDesc: 'Number of days ahead to show in the deadlines section (1–90).',
+    settingsDeadlineKeywordsName: 'Schedule deadline keywords',
+    settingsDeadlineKeywordsDesc: 'Comma- or newline-separated keywords that flag a schedule line as a deadline.',
+    settingsExcludeCommentName: 'Section ignore comment',
+    settingsExcludeCommentDesc: 'Place this comment right below a heading to exclude checklists under that heading.',
+    settingsDisplayHeading: 'Display',
+    settingsFooterHintName: 'Show footer hint',
+    settingsFooterHintDesc: 'Display the non-clickable text reminder in the dashboard footer.',
+    settingsSupportHeading: 'Support development',
+    settingsSupportName: 'Enjoying this plugin?',
+    settingsSupportDesc: 'This plugin is free and open source. You can support ongoing maintenance via the funding link.',
+    settingsSupportBtn: 'Support developer',
+  },
+  zh: {
+    pluginTitle: "Today's Home",
+    ribbonTitle: "打开 Today's Home",
+    cmdOpen: '打开主页',
+    cmdAddEvent: '添加日程',
+    cmdAddMemo: '添加笔记',
+    cmdAddTask: '添加任务',
+    loading: '加载中…',
+    refreshTitle: '刷新',
+    settingsTitle: '插件设置',
+    settingsLabel: '设置',
+    statSchedule: '日程',
+    statDeadlines: '截止',
+    statOverdue: '已逾期',
+    statTasks: '未完成',
+    statMemos: '笔记',
+    scrollTo: label => `跳转到「${label}」`,
+    btnAddEvent: '添加日程',
+    btnAddMemo: '添加笔记',
+    btnAddTask: '添加任务',
+    sectionSchedule: '今日日程',
+    sectionDeadlines: days => `近 ${days} 天截止`,
+    sectionTasks: '未完成任务',
+    sectionMemos: '今日笔记',
+    openScheduleBtn: '打开日程',
+    openScheduleTitle: '打开今日日程所在位置',
+    openMemoBtn: '打开笔记',
+    openMemoTitle: '打开今日笔记所在位置',
+    emptySchedule: '今天暂无日程安排。',
+    emptyDeadlines: days => `未来 ${days} 天内暂无截止项。`,
+    emptyTasks: '暂无未完成任务。',
+    emptyMemos: '今天暂无笔记记录。',
+    allDay: '全天',
+    notePill: '备注',
+    inProgress: '进行中',
+    deadlineBadge: '截止',
+    taskKind: '任务',
+    overdueDays: n => `已逾期 ${n} 天`,
+    todayLabel: '今天',
+    tomorrowLabel: '明天',
+    inDays: n => `${n} 天后`,
+    viewModeAria: '任务视图模式',
+    modeGrouped: '按笔记',
+    modeDue: '按截止日期',
+    filterAria: '筛选任务',
+    filterAll: '全部',
+    filterDue: '有截止日期',
+    groupOverdue: '已逾期',
+    groupDated: '有截止日期',
+    openNoteBtn: '笔记',
+    openCompactBtn: '打开',
+    openGenericTitle: label => `打开 ${label}（Cmd/Ctrl+点击在新标签页打开）`,
+    openLineTitle: (path, heading, line) => `打开 ${path}${heading}（第 ${line} 行）— Cmd/Ctrl+点击在新标签页打开`,
+    openPathTitle: (path, heading) => `打开 ${path}${heading}（Cmd/Ctrl+点击在新标签页打开）`,
+    completeTaskAria: text => `完成任务：${text}`,
+    unreadableWarning: count => `有 ${count} 篇笔记无法读取。`,
+    loadError: '无法渲染仪表盘。',
+    retryBtn: '重新加载',
+    updatedAt: time => `更新于 ${time}`,
+    footerHint: '正文不可点击以防误触（请点击 ↗ 按钮打开源笔记）',
+    noticeTaskConflict: '源笔记内容已变更，无法更新任务。请点击右侧按钮打开源笔记手动修改。',
+    toastCompleted: summary => `已完成：${summary}`,
+    toastUndo: '撤回',
+    noticeTaskRestored: '已将任务恢复为未完成。',
+    noticeTaskRestoreFailed: '无法撤回任务完成状态，请检查源笔记。',
+    noticeStorageOpenFailed: '无法打开记录笔记。',
+    noticeHomeOpenFailed: '无法打开主页笔记。',
+    modalAddEventTitle: '添加日程',
+    modalEventLabel: '日程内容',
+    modalEventPlaceholder: '会议、安排或重要节点…',
+    modalDateLabel: '日期',
+    modalTimeLabel: '时间（可选）',
+    modalTimePlaceholder: '例如 09:00-10:30、14:00，留空表示全天',
+    modalAllDayToggle: '全天',
+    modalDeadlineToggle: '标记为截止项',
+    deadlineTagText: '截止',
+    modalAddMemoTitle: '添加笔记',
+    modalAddTaskTitle: '添加任务',
+    modalMemoLabel: '笔记',
+    modalTaskLabel: '任务',
+    modalMemoPlaceholder: '输入想法或待记事项…',
+    modalTaskPlaceholder: '输入待办任务…',
+    modalDueLabel: '截止日期（可选）',
+    presetToday: '今天',
+    presetTomorrow: '明天',
+    preset3Days: '3天后',
+    preset1Week: '1周后',
+    presetClear: '清除',
+    btnCancel: '取消',
+    btnSave: '保存',
+    noticeSavedEvent: '已保存日程。',
+    noticeSavedMemo: '已保存笔记。',
+    noticeSavedTask: '已保存任务。',
+    noticeSaveFailed: '保存失败，请重试。',
+    settingsQuickSetup: '快速设置',
+    settingsLanguageName: '显示语言',
+    settingsLanguageDesc: '选择界面显示语言，或跟随应用语言设置。',
+    settingsLanguageAuto: '自动（跟随应用语言）',
+    settingsLanguageEn: 'English',
+    settingsLanguageZh: '简体中文',
+    settingsLanguageDe: 'Deutsch',
+    settingsLanguageRu: 'Русский',
+    settingsLanguageJa: '日本語',
+    settingsPresetName: '应用语言预设',
+    settingsPresetDesc: '一键填充笔记路径和标题名称模板。',
+    settingsPresetApplyBtn: '应用',
+    settingsPresetLabels: {
+      en: 'English',
+      zh: '简体中文',
+      de: 'Deutsch',
+      ru: 'Русский',
+      ja: '日本語',
+    },
+    settingsPresetApplied: name => `已应用预设：${name}。`,
+    settingsGeneralHeading: '仪表盘与数据保存',
+    settingsHomePathName: '主页笔记路径',
+    settingsHomePathDesc: '点击侧边栏图标或命令时打开的笔记，若不存在将自动创建。',
+    settingsStoragePathName: '记录笔记路径',
+    settingsStoragePathDesc: '保存通过仪表盘添加的日程、笔记和任务的 Markdown 文件，若不存在将自动创建。',
+    settingsScheduleHeadingName: '日程标题名',
+    settingsScheduleHeadingDesc: '各日期区块（## YYYY-MM-DD）下用于存放日程的三级标题（###）。',
+    settingsMemoHeadingName: '笔记标题名',
+    settingsMemoHeadingDesc: '各日期区块（## YYYY-MM-DD）下用于存放笔记的三级标题（###）。',
+    settingsTaskHeadingName: '任务标题名',
+    settingsTaskHeadingDesc: '各日期区块（## YYYY-MM-DD）下用于存放任务的三级标题（###）。',
+    settingsTasksHeading: '任务与截止日期',
+    settingsTaskScopeName: '任务扫描范围',
+    settingsTaskScopeDesc: '选择从哪些笔记中汇总未完成任务。',
+    settingsTaskScopeVault: '整个仓库（排除指定文件夹）',
+    settingsTaskScopeFolders: '仅记录笔记和指定文件夹',
+    settingsTaskFoldersName: '任务文件夹',
+    settingsTaskFoldersDesc: '当范围为“指定文件夹”时要扫描的文件夹（每行一个或逗号分隔）。',
+    settingsExcludedFoldersName: '排除文件夹',
+    settingsExcludedFoldersDesc: '扫描时跳过的文件夹（每行一个或逗号分隔）。',
+    settingsDeadlineDaysName: '截止日期显示天数',
+    settingsDeadlineDaysDesc: '在截止区域显示的未来天数（1–90）。',
+    settingsDeadlineKeywordsName: '日程截止关键词',
+    settingsDeadlineKeywordsDesc: '用逗号或换行分隔的关键词，包含这些词的日程行将被标记为截止项。',
+    settingsExcludeCommentName: '排除区块注释',
+    settingsExcludeCommentDesc: '将该注释放在标题正下方，即可排除该标题下的所有复选框。',
+    settingsDisplayHeading: '显示',
+    settingsFooterHintName: '显示底部提示',
+    settingsFooterHintDesc: '在仪表盘底部显示正文防误触提示。',
+    settingsSupportHeading: '支持开发',
+    settingsSupportName: '喜欢这个插件吗？',
+    settingsSupportDesc: '本插件免费且开源，您可以通过赞助链接支持后续维护与更新。',
+    settingsSupportBtn: '支持开发者',
+  },
+  de: {
+    pluginTitle: "Today's Home",
+    ribbonTitle: "Today's Home öffnen",
+    cmdOpen: 'Startseite öffnen',
+    cmdAddEvent: 'Termin hinzufügen',
+    cmdAddMemo: 'Notiz hinzufügen',
+    cmdAddTask: 'Aufgabe hinzufügen',
+    loading: 'Wird geladen…',
+    refreshTitle: 'Aktualisieren',
+    settingsTitle: 'Plugin-Einstellungen',
+    settingsLabel: 'Einstellungen',
+    statSchedule: 'Termine',
+    statDeadlines: 'Fristen',
+    statOverdue: 'Überfällig',
+    statTasks: 'Offene Aufgaben',
+    statMemos: 'Notizen',
+    scrollTo: label => `Zu „${label}“ scrollen`,
+    btnAddEvent: 'Termin hinzufügen',
+    btnAddMemo: 'Notiz hinzufügen',
+    btnAddTask: 'Aufgabe hinzufügen',
+    sectionSchedule: 'Heutige Termine',
+    sectionDeadlines: days => `Fristen (nächste ${days} Tage)`,
+    sectionTasks: 'Offene Aufgaben',
+    sectionMemos: 'Heutige Notizen',
+    openScheduleBtn: 'Termine öffnen',
+    openScheduleTitle: 'Heutigen Terminabschnitt öffnen',
+    openMemoBtn: 'Notizen öffnen',
+    openMemoTitle: 'Heutigen Notizabschnitt öffnen',
+    emptySchedule: 'Keine Termine für heute geplant.',
+    emptyDeadlines: days => `Keine Fristen in den nächsten ${days} Tagen.`,
+    emptyTasks: 'Keine offenen Aufgaben.',
+    emptyMemos: 'Keine Notizen für heute erfasst.',
+    allDay: 'Ganztägig',
+    notePill: 'Hinweis',
+    inProgress: 'Läuft',
+    deadlineBadge: 'Frist',
+    taskKind: 'Aufgabe',
+    overdueDays: n => `${n} T. überfällig`,
+    todayLabel: 'Heute',
+    tomorrowLabel: 'Morgen',
+    inDays: n => `In ${n} T.`,
+    viewModeAria: 'Ansichtsmodus für Aufgaben',
+    modeGrouped: 'Nach Notiz',
+    modeDue: 'Nach Fälligkeit',
+    filterAria: 'Aufgaben filtern',
+    filterAll: 'Alle',
+    filterDue: 'Mit Fälligkeit',
+    groupOverdue: 'Überfällig',
+    groupDated: 'Mit Fälligkeit',
+    openNoteBtn: 'Notiz',
+    openCompactBtn: 'Öffnen',
+    openGenericTitle: label => `${label} öffnen (Cmd/Strg+Klick für neuen Tab)`,
+    openLineTitle: (path, heading, line) => `${path}${heading} (Zeile ${line}) — Cmd/Strg+Klick für neuen Tab`,
+    openPathTitle: (path, heading) => `${path}${heading} öffnen (Cmd/Strg+Klick für neuen Tab)`,
+    completeTaskAria: text => `Aufgabe abschließen: ${text}`,
+    unreadableWarning: count => `${count} Notiz(en) konnten nicht gelesen werden.`,
+    loadError: 'Das Dashboard konnte nicht geladen werden.',
+    retryBtn: 'Neu laden',
+    updatedAt: time => `Aktualisiert ${time}`,
+    footerHint: 'Text ist nicht anklickbar gegen versehentliches Tippen (Quellnotiz über ↗ öffnen)',
+    noticeTaskConflict: 'Die Aufgabe konnte nicht aktualisiert werden, da sich die Quellnotiz geändert hat. Bitte manuell prüfen.',
+    toastCompleted: summary => `Erledigt: ${summary}`,
+    toastUndo: 'Rückgängig',
+    noticeTaskRestored: 'Aufgabe wieder als offen markiert.',
+    noticeTaskRestoreFailed: 'Abschluss konnte nicht rückgängig gemacht werden. Bitte Quellnotiz prüfen.',
+    noticeStorageOpenFailed: 'Die Eingangsnotiz konnte nicht geöffnet werden.',
+    noticeHomeOpenFailed: 'Die Startseiten-Notiz konnte nicht geöffnet werden.',
+    modalAddEventTitle: 'Termin hinzufügen',
+    modalEventLabel: 'Termin',
+    modalEventPlaceholder: 'Besprechung, Termin oder Meilenstein…',
+    modalDateLabel: 'Datum',
+    modalTimeLabel: 'Uhrzeit (optional)',
+    modalTimePlaceholder: 'z. B. 09:00-10:30, 14:00 oder leer für ganztägig',
+    modalAllDayToggle: 'Ganztägig',
+    modalDeadlineToggle: 'Als Frist markieren',
+    deadlineTagText: 'Frist',
+    modalAddMemoTitle: 'Notiz hinzufügen',
+    modalAddTaskTitle: 'Aufgabe hinzufügen',
+    modalMemoLabel: 'Notiz',
+    modalTaskLabel: 'Aufgabe',
+    modalMemoPlaceholder: 'Schnelle Notiz oder Erinnerung eingeben…',
+    modalTaskPlaceholder: 'Was steht an…',
+    modalDueLabel: 'Fälligkeitsdatum (optional)',
+    presetToday: 'Heute',
+    presetTomorrow: 'Morgen',
+    preset3Days: '+3 Tage',
+    preset1Week: '+1 Woche',
+    presetClear: 'Leeren',
+    btnCancel: 'Abbrechen',
+    btnSave: 'Speichern',
+    noticeSavedEvent: 'Termin gespeichert.',
+    noticeSavedMemo: 'Notiz gespeichert.',
+    noticeSavedTask: 'Aufgabe gespeichert.',
+    noticeSaveFailed: 'Speichern fehlgeschlagen. Bitte erneut versuchen.',
+    settingsQuickSetup: 'Schnelleinrichtung',
+    settingsLanguageName: 'Anzeigesprache',
+    settingsLanguageDesc: 'Sprache der Oberfläche wählen oder der App-Sprache folgen.',
+    settingsLanguageAuto: 'Automatisch (App-Sprache folgen)',
+    settingsLanguageEn: 'English',
+    settingsLanguageZh: '简体中文',
+    settingsLanguageDe: 'Deutsch',
+    settingsLanguageRu: 'Русский',
+    settingsLanguageJa: '日本語',
+    settingsPresetName: 'Sprachvorlage anwenden',
+    settingsPresetDesc: 'Notizpfade und Überschriften mit einer Vorlage ausfüllen.',
+    settingsPresetApplyBtn: 'Anwenden',
+    settingsPresetLabels: {
+      en: 'English',
+      zh: '简体中文',
+      de: 'Deutsch',
+      ru: 'Русский',
+      ja: '日本語',
+    },
+    settingsPresetApplied: name => `Vorlage angewendet: ${name}.`,
+    settingsGeneralHeading: 'Dashboard & Speicherung',
+    settingsHomePathName: 'Pfad der Startseiten-Notiz',
+    settingsHomePathDesc: 'Notiz für Seitenleisten-Symbol und Befehl. Wird automatisch erstellt, falls nicht vorhanden.',
+    settingsStoragePathName: 'Pfad der Eingangsnotiz',
+    settingsStoragePathDesc: 'Markdown-Notiz, in der über das Dashboard erfasste Termine, Notizen und Aufgaben gespeichert werden.',
+    settingsScheduleHeadingName: 'Überschrift für Termine',
+    settingsScheduleHeadingDesc: 'Überschrift der Ebene 3 (###) unter jedem Datum (## YYYY-MM-DD) für Termine.',
+    settingsMemoHeadingName: 'Überschrift für Notizen',
+    settingsMemoHeadingDesc: 'Überschrift der Ebene 3 (###) unter jedem Datum (## YYYY-MM-DD) für Notizen.',
+    settingsTaskHeadingName: 'Überschrift für Aufgaben',
+    settingsTaskHeadingDesc: 'Überschrift der Ebene 3 (###) unter jedem Datum (## YYYY-MM-DD) für Aufgaben.',
+    settingsTasksHeading: 'Aufgaben & Fristen',
+    settingsTaskScopeName: 'Suchbereich für Aufgaben',
+    settingsTaskScopeDesc: 'Wählen, welche Notizen nach offenen Kontrollkästchen durchsucht werden.',
+    settingsTaskScopeVault: 'Gesamter Vault (ohne ausgeschlossene Ordner)',
+    settingsTaskScopeFolders: 'Nur Eingangsnotiz und angegebene Ordner',
+    settingsTaskFoldersName: 'Aufgaben-Ordner',
+    settingsTaskFoldersDesc: 'Zu durchsuchende Ordner bei eingeschränktem Suchbereich (zeilen- oder kommagetrennt).',
+    settingsExcludedFoldersName: 'Ausgeschlossene Ordner',
+    settingsExcludedFoldersDesc: 'Ordner, die beim Scannen übersprungen werden (zeilen- oder kommagetrennt).',
+    settingsDeadlineDaysName: 'Zeitraum für anstehende Fristen (Tage)',
+    settingsDeadlineDaysDesc: 'Anzahl der Tage im Voraus im Abschnitt „Fristen“ (1–90).',
+    settingsDeadlineKeywordsName: 'Schlüsselwörter für Termin-Fristen',
+    settingsDeadlineKeywordsDesc: 'Komma- oder zeilengetrennte Begriffe, die einen Termin als Frist markieren.',
+    settingsExcludeCommentName: 'Kommentar zum Ausschließen von Abschnitten',
+    settingsExcludeCommentDesc: 'Direkt unter einer Überschrift einfügen, um Checklisten darunter auszuschließen.',
+    settingsDisplayHeading: 'Anzeige',
+    settingsFooterHintName: 'Hinweis in der Fußzeile anzeigen',
+    settingsFooterHintDesc: 'Hinweis zum nicht anklickbaren Text am unteren Rand anzeigen.',
+    settingsSupportHeading: 'Entwicklung unterstützen',
+    settingsSupportName: 'Gefällt dir dieses Plugin?',
+    settingsSupportDesc: 'Dieses Plugin ist kostenlos und Open Source. Du kannst die Weiterentwicklung über den Unterstützungslink fördern.',
+    settingsSupportBtn: 'Entwicklung unterstützen',
+  },
+  ru: {
+    pluginTitle: "Today's Home",
+    ribbonTitle: "Открыть Today's Home",
+    cmdOpen: 'Открыть главную',
+    cmdAddEvent: 'Добавить событие',
+    cmdAddMemo: 'Добавить заметку',
+    cmdAddTask: 'Добавить задачу',
+    loading: 'Загрузка…',
+    refreshTitle: 'Обновить',
+    settingsTitle: 'Настройки плагина',
+    settingsLabel: 'Настройки',
+    statSchedule: 'Расписание',
+    statDeadlines: 'Дедлайны',
+    statOverdue: 'Просрочено',
+    statTasks: 'Задачи',
+    statMemos: 'Заметки',
+    scrollTo: label => `Перейти к разделу «${label}»`,
+    btnAddEvent: 'Добавить событие',
+    btnAddMemo: 'Добавить заметку',
+    btnAddTask: 'Добавить задачу',
+    sectionSchedule: 'Расписание на сегодня',
+    sectionDeadlines: days => `Дедлайны (ближ. ${days} дн.)`,
+    sectionTasks: 'Открытые задачи',
+    sectionMemos: 'Заметки за сегодня',
+    openScheduleBtn: 'Открыть расписание',
+    openScheduleTitle: 'Открыть сегодняшний раздел расписания',
+    openMemoBtn: 'Открыть заметки',
+    openMemoTitle: 'Открыть сегодняшний раздел заметок',
+    emptySchedule: 'На сегодня событий не запланировано.',
+    emptyDeadlines: days => `В ближайшие ${days} дн. дедлайнов нет.`,
+    emptyTasks: 'Открытых задач нет.',
+    emptyMemos: 'Заметок за сегодня пока нет.',
+    allDay: 'Весь день',
+    notePill: 'Запись',
+    inProgress: 'Сейчас',
+    deadlineBadge: 'Дедлайн',
+    taskKind: 'Задача',
+    overdueDays: n => `Просрочено: ${n} дн.`,
+    todayLabel: 'Сегодня',
+    tomorrowLabel: 'Завтра',
+    inDays: n => `Через ${n} дн.`,
+    viewModeAria: 'Режим отображения задач',
+    modeGrouped: 'По заметкам',
+    modeDue: 'По сроку',
+    filterAria: 'Фильтр задач',
+    filterAll: 'Все',
+    filterDue: 'Со сроком',
+    groupOverdue: 'Просрочено',
+    groupDated: 'Со сроком',
+    openNoteBtn: 'Заметка',
+    openCompactBtn: 'Открыть',
+    openGenericTitle: label => `Открыть ${label} (Cmd/Ctrl+клик — новая вкладка)`,
+    openLineTitle: (path, heading, line) => `${path}${heading} (строка ${line}) — Cmd/Ctrl+клик для новой вкладки`,
+    openPathTitle: (path, heading) => `Открыть ${path}${heading} (Cmd/Ctrl+клик — новая вкладка)`,
+    completeTaskAria: text => `Завершить задачу: ${text}`,
+    unreadableWarning: count => `Не удалось прочитать заметок: ${count}.`,
+    loadError: 'Не удалось отобразить панель.',
+    retryBtn: 'Повторить',
+    updatedAt: time => `Обновлено ${time}`,
+    footerHint: 'Текст некликабелен для защиты от случайных нажатий (переход по кнопке ↗)',
+    noticeTaskConflict: 'Не удалось обновить задачу, так как исходная заметка изменилась. Откройте её вручную.',
+    toastCompleted: summary => `Готово: ${summary}`,
+    toastUndo: 'Отменить',
+    noticeTaskRestored: 'Задача снова отмечена как невыполненная.',
+    noticeTaskRestoreFailed: 'Не удалось отменить выполнение. Проверьте исходную заметку.',
+    noticeStorageOpenFailed: 'Не удалось открыть заметку для записей.',
+    noticeHomeOpenFailed: 'Не удалось открыть главную заметку.',
+    modalAddEventTitle: 'Добавить событие',
+    modalEventLabel: 'Событие',
+    modalEventPlaceholder: 'Встреча, звонок или важная дата…',
+    modalDateLabel: 'Дата',
+    modalTimeLabel: 'Время (необязательно)',
+    modalTimePlaceholder: 'напр. 09:00-10:30, 14:00 или оставьте пустым на весь день',
+    modalAllDayToggle: 'Весь день',
+    modalDeadlineToggle: 'Отметить как дедлайн',
+    deadlineTagText: 'дедлайн',
+    modalAddMemoTitle: 'Добавить заметку',
+    modalAddTaskTitle: 'Добавить задачу',
+    modalMemoLabel: 'Заметка',
+    modalTaskLabel: 'Задача',
+    modalMemoPlaceholder: 'Запишите мысль или напоминание…',
+    modalTaskPlaceholder: 'Что нужно сделать…',
+    modalDueLabel: 'Срок (необязательно)',
+    presetToday: 'Сегодня',
+    presetTomorrow: 'Завтра',
+    preset3Days: '+3 дня',
+    preset1Week: '+1 неделя',
+    presetClear: 'Очистить',
+    btnCancel: 'Отмена',
+    btnSave: 'Сохранить',
+    noticeSavedEvent: 'Событие сохранено.',
+    noticeSavedMemo: 'Заметка сохранена.',
+    noticeSavedTask: 'Задача сохранена.',
+    noticeSaveFailed: 'Не удалось сохранить запись. Попробуйте ещё раз.',
+    settingsQuickSetup: 'Быстрая настройка',
+    settingsLanguageName: 'Язык интерфейса',
+    settingsLanguageDesc: 'Выберите язык интерфейса или используйте язык приложения.',
+    settingsLanguageAuto: 'Авто (как в приложении)',
+    settingsLanguageEn: 'English',
+    settingsLanguageZh: '简体中文',
+    settingsLanguageDe: 'Deutsch',
+    settingsLanguageRu: 'Русский',
+    settingsLanguageJa: '日本語',
+    settingsPresetName: 'Применить языковой пресет',
+    settingsPresetDesc: 'Заполнить пути к заметкам и заголовки по готовому шаблону.',
+    settingsPresetApplyBtn: 'Применить',
+    settingsPresetLabels: {
+      en: 'English',
+      zh: '简体中文',
+      de: 'Deutsch',
+      ru: 'Русский',
+      ja: '日本語',
+    },
+    settingsPresetApplied: name => `Пресет применён: ${name}.`,
+    settingsGeneralHeading: 'Панель и хранение',
+    settingsHomePathName: 'Путь к главной заметке',
+    settingsHomePathDesc: 'Заметка, открываемая с боковой панели и командой. Создаётся автоматически при отсутствии.',
+    settingsStoragePathName: 'Путь к заметке записей',
+    settingsStoragePathDesc: 'Markdown-файл для сохранения событий, заметок и задач с панели. Создаётся автоматически при отсутствии.',
+    settingsScheduleHeadingName: 'Заголовок расписания',
+    settingsScheduleHeadingDesc: 'Заголовок 3-го уровня (###) внутри даты (## YYYY-MM-DD) для событий.',
+    settingsMemoHeadingName: 'Заголовок заметок',
+    settingsMemoHeadingDesc: 'Заголовок 3-го уровня (###) внутри даты (## YYYY-MM-DD) для быстрых заметок.',
+    settingsTaskHeadingName: 'Заголовок задач',
+    settingsTaskHeadingDesc: 'Заголовок 3-го уровня (###) внутри даты (## YYYY-MM-DD) для задач.',
+    settingsTasksHeading: 'Задачи и дедлайны',
+    settingsTaskScopeName: 'Область поиска задач',
+    settingsTaskScopeDesc: 'Выберите, в каких заметках искать открытые чекбоксы.',
+    settingsTaskScopeVault: 'Всё хранилище (кроме исключённых папок)',
+    settingsTaskScopeFolders: 'Только заметка записей и указанные папки',
+    settingsTaskFoldersName: 'Папки с задачами',
+    settingsTaskFoldersDesc: 'Папки для сканирования в ограниченном режиме (по одной на строку или через запятую).',
+    settingsExcludedFoldersName: 'Исключённые папки',
+    settingsExcludedFoldersDesc: 'Папки, пропускаемые при сканировании (по одной на строку или через запятую).',
+    settingsDeadlineDaysName: 'Горизонт дедлайнов (дней)',
+    settingsDeadlineDaysDesc: 'На сколько дней вперёд показывать дедлайны (1–90).',
+    settingsDeadlineKeywordsName: 'Ключевые слова дедлайнов в расписании',
+    settingsDeadlineKeywordsDesc: 'Слова через запятую или с новой строки, помечающие строку расписания как дедлайн.',
+    settingsExcludeCommentName: 'Комментарий исключения раздела',
+    settingsExcludeCommentDesc: 'Поместите этот комментарий сразу под заголовком, чтобы исключить чек-листы внутри него.',
+    settingsDisplayHeading: 'Отображение',
+    settingsFooterHintName: 'Показывать подсказку внизу',
+    settingsFooterHintDesc: 'Отображать напоминание о некликабельном тексте в нижней части панели.',
+    settingsSupportHeading: 'Поддержать разработку',
+    settingsSupportName: 'Нравится плагин?',
+    settingsSupportDesc: 'Плагин бесплатный и с открытым исходным кодом. Вы можете поддержать его развитие по ссылке ниже.',
+    settingsSupportBtn: 'Поддержать разработчика',
+  },
+  ja: {
+    pluginTitle: "Today's Home",
+    ribbonTitle: "Today's Home を開く",
+    cmdOpen: 'ホームを開く',
+    cmdAddEvent: '予定を追加',
+    cmdAddMemo: 'メモを追加',
+    cmdAddTask: 'タスクを追加',
+    loading: '読み込み中…',
+    refreshTitle: '再読み込み',
+    settingsTitle: 'プラグイン設定',
+    settingsLabel: '設定',
+    statSchedule: '予定',
+    statDeadlines: '締切',
+    statOverdue: '期限切れ',
+    statTasks: '未完了',
+    statMemos: 'メモ',
+    scrollTo: label => `「${label}」へスクロール`,
+    btnAddEvent: '予定を追加',
+    btnAddMemo: 'メモを追加',
+    btnAddTask: 'タスクを追加',
+    sectionSchedule: '今日の予定',
+    sectionDeadlines: days => `${days}日以内の締切`,
+    sectionTasks: '未完了タスク',
+    sectionMemos: '今日のメモ',
+    openScheduleBtn: '予定を開く',
+    openScheduleTitle: '今日の予定セクションを開く',
+    openMemoBtn: 'メモを開く',
+    openMemoTitle: '今日のメモセクションを開く',
+    emptySchedule: '今日の予定はありません。',
+    emptyDeadlines: days => `${days}日以内の締切はありません。`,
+    emptyTasks: '未完了タスクはありません。',
+    emptyMemos: '今日のメモはありません。',
+    allDay: '終日',
+    notePill: 'メモ',
+    inProgress: '進行中',
+    deadlineBadge: '締切',
+    taskKind: 'タスク',
+    overdueDays: n => `${n}日超過`,
+    todayLabel: '今日',
+    tomorrowLabel: '明日',
+    inDays: n => `あと${n}日`,
+    viewModeAria: 'タスク表示順',
+    modeGrouped: 'ノート別',
+    modeDue: '期限順',
+    filterAria: 'タスク絞り込み',
+    filterAll: 'すべて',
+    filterDue: '期限あり',
+    groupOverdue: '期限切れ',
+    groupDated: '期限あり',
+    openNoteBtn: 'ノート',
+    openCompactBtn: '開く',
+    openGenericTitle: label => `${label}を開く（Cmd/Ctrl+クリックで新規タブ）`,
+    openLineTitle: (path, heading, line) => `${path}${heading}（${line}行目）を開く（Cmd/Ctrl+クリックで新規タブ）`,
+    openPathTitle: (path, heading) => `${path}${heading} を開く（Cmd/Ctrl+クリックで新規タブ）`,
+    completeTaskAria: text => `タスクを完了: ${text}`,
+    unreadableWarning: count => `読み込めなかったノートが ${count} 件あります。`,
+    loadError: '一覧を表示できませんでした。',
+    retryBtn: '再読み込み',
+    updatedAt: time => `更新 ${time}`,
+    footerHint: '本文は誤タップ防止のため非リンクです（元ノートは ↗ ボタンで開きます）',
+    noticeTaskConflict: '元ノートの内容が変わっていたため更新できませんでした。右端のボタンから元ノートを開いて確認してください。',
+    toastCompleted: summary => `完了: ${summary}`,
+    toastUndo: '元に戻す',
+    noticeTaskRestored: 'タスクを未完了に戻しました。',
+    noticeTaskRestoreFailed: '元に戻せませんでした。元ノートを確認してください。',
+    noticeStorageOpenFailed: '記録ノートを開けませんでした。',
+    noticeHomeOpenFailed: 'ホームノートを開けませんでした。',
+    modalAddEventTitle: '予定を追加',
+    modalEventLabel: '予定',
+    modalEventPlaceholder: '打ち合わせ・予定・締切イベントを入力…',
+    modalDateLabel: '日付',
+    modalTimeLabel: '時刻（任意）',
+    modalTimePlaceholder: '例: 09:00-10:30、14:00（空欄なら終日）',
+    modalAllDayToggle: '終日',
+    modalDeadlineToggle: '締切としてマークする',
+    deadlineTagText: '締切',
+    modalAddMemoTitle: 'メモを追加',
+    modalAddTaskTitle: 'タスクを追加',
+    modalMemoLabel: 'メモ',
+    modalTaskLabel: 'タスク',
+    modalMemoPlaceholder: '思いついたことや連絡事項を入力…',
+    modalTaskPlaceholder: 'やることを入力…',
+    modalDueLabel: '期限（任意）',
+    presetToday: '今日',
+    presetTomorrow: '明日',
+    preset3Days: '3日後',
+    preset1Week: '1週間後',
+    presetClear: 'クリア',
+    btnCancel: 'キャンセル',
+    btnSave: '保存',
+    noticeSavedEvent: '予定を保存しました。',
+    noticeSavedMemo: 'メモを保存しました。',
+    noticeSavedTask: 'タスクを保存しました。',
+    noticeSaveFailed: '保存できませんでした。入力内容を確認して再試行してください。',
+    settingsQuickSetup: 'クイック設定',
+    settingsLanguageName: '表示言語',
+    settingsLanguageDesc: 'ダッシュボードと設定画面の表示言語を選びます。',
+    settingsLanguageAuto: '自動（Obsidianの言語に追従）',
+    settingsLanguageEn: 'English',
+    settingsLanguageZh: '简体中文（中国語）',
+    settingsLanguageDe: 'Deutsch（ドイツ語）',
+    settingsLanguageRu: 'Русский（ロシア語）',
+    settingsLanguageJa: '日本語',
+    settingsPresetName: '言語プリセットを適用',
+    settingsPresetDesc: 'ノートパスと見出し名を一括設定します。',
+    settingsPresetApplyBtn: '適用',
+    settingsPresetLabels: {
+      en: 'English',
+      zh: '简体中文',
+      de: 'Deutsch',
+      ru: 'Русский',
+      ja: '日本語',
+    },
+    settingsPresetApplied: name => `プリセット「${name}」を適用しました。`,
+    settingsGeneralHeading: 'ホーム・保存先ノート',
+    settingsHomePathName: 'ホームノートのパス',
+    settingsHomePathDesc: 'リボンやコマンドで開くノートです。未作成の場合は自動作成します。',
+    settingsStoragePathName: '記録ノートのパス',
+    settingsStoragePathDesc: 'ダッシュボードから追加した予定・メモ・タスクを保存するMarkdownノートです。未作成の場合は自動作成します。',
+    settingsScheduleHeadingName: '予定の見出し名',
+    settingsScheduleHeadingDesc: '日付セクション（## YYYY-MM-DD）配下で予定を保存・読み取りする ### 見出し名です。',
+    settingsMemoHeadingName: 'メモの見出し名',
+    settingsMemoHeadingDesc: '日付セクション（## YYYY-MM-DD）配下でメモを保存・読み取りする ### 見出し名です。',
+    settingsTaskHeadingName: 'タスクの見出し名',
+    settingsTaskHeadingDesc: '日付セクション（## YYYY-MM-DD）配下でタスクを保存する ### 見出し名です。',
+    settingsTasksHeading: 'タスク・締切の集計',
+    settingsTaskScopeName: 'タスクの集計範囲',
+    settingsTaskScopeDesc: '未完了タスクを収集する対象範囲を選びます。',
+    settingsTaskScopeVault: 'Vault全体（除外フォルダを除く）',
+    settingsTaskScopeFolders: '記録ノートと指定フォルダのみ',
+    settingsTaskFoldersName: 'タスク対象フォルダ',
+    settingsTaskFoldersDesc: '集計範囲が「指定フォルダのみ」のときにスキャンするフォルダ（改行またはカンマ区切り）。',
+    settingsExcludedFoldersName: '除外フォルダ',
+    settingsExcludedFoldersDesc: '集計から除外するフォルダ（改行またはカンマ区切り）。',
+    settingsDeadlineDaysName: '締切の表示日数',
+    settingsDeadlineDaysDesc: '「締切」セクションに表示する今日からの日数（1〜90日）。',
+    settingsDeadlineKeywordsName: '予定の締切検出キーワード',
+    settingsDeadlineKeywordsDesc: '予定行を締切として検出するキーワード（カンマまたは改行区切り）。',
+    settingsExcludeCommentName: 'セクション除外コメント',
+    settingsExcludeCommentDesc: '見出しの直下にこのコメントを置くと、配下のチェックリストを集計から除外します。',
+    settingsDisplayHeading: '表示',
+    settingsFooterHintName: 'フッターのヒントを表示',
+    settingsFooterHintDesc: 'ダッシュボード下部に本文非リンクの案内を表示します。',
+    settingsSupportHeading: '開発を支援',
+    settingsSupportName: 'このプラグインが役立ちましたか？',
+    settingsSupportDesc: '本プラグインは無料で公開しています。開発・保守の支援リンクから応援いただけます。',
+    settingsSupportBtn: '開発者を支援する',
+  },
+};
+
+function renderIcon(el, name) {
+  if (typeof setIcon === 'function') setIcon(el, name);
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function pad2(num) {
+  return String(num).padStart(2, '0');
+}
+
+function resolveLocale(languageSetting) {
+  if (SUPPORTED_LOCALES.includes(languageSetting)) return languageSetting;
+  let detected = '';
+  try {
+    detected = window.localStorage.getItem('language') || '';
+  } catch {
+    detected = '';
+  }
+  if (!detected && typeof navigator !== 'undefined') {
+    detected = navigator.language || '';
+  }
+  const normalized = detected.toLowerCase();
+  if (normalized.startsWith('zh')) return 'zh';
+  if (normalized.startsWith('de')) return 'de';
+  if (normalized.startsWith('ru')) return 'ru';
+  if (normalized.startsWith('ja')) return 'ja';
+  return 'en';
+}
+
+function nowPartsLocal(now = new Date()) {
+  const year = now.getFullYear();
+  const month = pad2(now.getMonth() + 1);
+  const date = pad2(now.getDate());
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+  return {
+    day: `${year}-${month}-${date}`,
+    timeText: `${pad2(hours)}:${pad2(minutes)}`,
+    minutes: hours * 60 + minutes,
+  };
+}
+
+function todayLocal(now = new Date()) {
+  return nowPartsLocal(now).day;
+}
+
+function addDays(day, offset) {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + offset * DATE_MILLISECONDS).toISOString().slice(0, 10);
+}
+
+function diffDays(fromDay, toDay) {
+  return Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / DATE_MILLISECONDS);
+}
+
+function isValidIsoDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const ts = Date.parse(`${iso}T00:00:00Z`);
+  if (!Number.isFinite(ts)) return false;
+  return new Date(ts).toISOString().slice(0, 10) === iso;
+}
+
+function weekdayLabel(day, locale) {
+  const index = new Date(Date.parse(`${day}T00:00:00Z`)).getUTCDay();
+  const table = WEEKDAYS[locale] ?? WEEKDAYS.en;
+  return table[index];
+}
+
+function formatFullDate(day, locale) {
+  const wd = weekdayLabel(day, locale);
+  return (locale === 'ja' || locale === 'zh') ? `${day}（${wd}）` : `${day} (${wd})`;
+}
+
+function formatShortDate(day, referenceDay, locale) {
+  const base = day.slice(0, 4) === referenceDay.slice(0, 4) ? day.slice(5) : day;
+  const wd = weekdayLabel(day, locale);
+  return (locale === 'ja' || locale === 'zh') ? `${base}（${wd}）` : `${base} (${wd})`;
+}
+
+function formatCompactDate(day, referenceDay = day) {
+  return day.slice(0, 4) === referenceDay.slice(0, 4) ? day.slice(5) : day;
+}
+
+function deadlineMeta(targetDay, today, t) {
+  const diff = diffDays(today, targetDay);
+  if (diff < 0) return { label: t.overdueDays(Math.abs(diff)), tone: 'overdue', diff };
+  if (diff === 0) return { label: t.todayLabel, tone: 'today', diff };
+  if (diff === 1) return { label: t.tomorrowLabel, tone: 'soon', diff };
+  if (diff === 2) return { label: t.inDays(2), tone: 'soon', diff };
+  if (diff <= 7) return { label: t.inDays(diff), tone: 'upcoming', diff };
+  return { label: formatCompactDate(targetDay, today), tone: 'later', diff };
+}
+
+function parseListSetting(raw) {
+  return String(raw ?? '')
+    .split(/[\n,、]+/)
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+function normalizeFolderSetting(raw) {
+  const cleaned = String(raw ?? '').trim().replace(/^\/+|\/+$/g, '');
+  if (!cleaned) return '';
+  return normalizePath(cleaned);
+}
+
+function normalizeNotePath(raw, fallback) {
+  const trimmed = String(raw ?? '').trim() || fallback;
+  const withExt = /\.md$/i.test(trimmed) ? trimmed : `${trimmed}.md`;
+  return normalizePath(withExt);
+}
+
+function compileDeadlineRegex(keywordsSetting) {
+  const keywords = parseListSetting(keywordsSetting);
+  if (!keywords.length) return null;
+  return new RegExp(keywords.map(escapeRegExp).join('|'), 'i');
+}
+
+function isPathInFolder(path, folder) {
+  if (!folder) return false;
+  const p = path.toLowerCase();
+  const f = folder.toLowerCase();
+  return p === f || p.startsWith(`${f}/`);
+}
+
+function buildRuntimeConfig(settings, locale) {
+  const taskFolders = parseListSetting(settings.taskFolders).map(normalizeFolderSetting).filter(Boolean);
+  const excludedFolders = parseListSetting(settings.excludedFolders).map(normalizeFolderSetting).filter(Boolean);
+  const deadlineRegex = compileDeadlineRegex(settings.deadlineKeywords);
+  const deadlineWindowDays = Math.min(90, Math.max(1, Number.parseInt(settings.deadlineWindowDays, 10) || 7));
+  const scheduleHeading = String(settings.scheduleHeading ?? '').trim() || DEFAULT_SETTINGS.scheduleHeading;
+  const memoHeading = String(settings.memoHeading ?? '').trim() || DEFAULT_SETTINGS.memoHeading;
+  const taskHeading = String(settings.taskHeading ?? '').trim() || DEFAULT_SETTINGS.taskHeading;
+  const excludeComment = String(settings.excludeComment ?? '').trim();
+  const homeNotePath = normalizeNotePath(settings.homeNotePath, DEFAULT_SETTINGS.homeNotePath);
+  const storageNotePath = normalizeNotePath(settings.storageNotePath, DEFAULT_SETTINGS.storageNotePath);
+
+  return {
+    locale,
+    t: MESSAGES[locale],
+    taskScope: settings.taskScope === 'folders' ? 'folders' : 'vault',
+    taskFolders,
+    excludedFolders,
+    deadlineWindowDays,
+    deadlineRegex,
+    scheduleHeading,
+    memoHeading,
+    taskHeading,
+    excludeComment,
+    homeNotePath,
+    storageNotePath,
+    showFooterHint: settings.showFooterHint !== false,
+  };
+}
+
+function isStoragePath(path, config) {
+  return normalizePath(path).toLowerCase() === config.storageNotePath.toLowerCase();
+}
+
+function isExcludedPath(path, config) {
+  const normalized = normalizePath(path);
+  if (normalized.toLowerCase() === config.homeNotePath.toLowerCase()) return true;
+  if (isStoragePath(normalized, config)) return false;
+  return config.excludedFolders.some(folder => isPathInFolder(normalized, folder));
+}
+
+function isScanSourcePath(path, config) {
+  const normalized = normalizePath(path);
+  if (isStoragePath(normalized, config)) return true;
+  if (isExcludedPath(normalized, config)) return false;
+  if (config.taskScope === 'vault') return true;
+  return config.taskFolders.some(folder => isPathInFolder(normalized, folder));
+}
+
+function visibleLines(lines) {
+  let frontmatter = /^\uFEFF?---\s*$/.test(lines[0] ?? '');
+  let fence = null;
+  return lines.map((line, index) => {
+    if (frontmatter) {
+      if (index > 0 && /^(?:---|\.\.\.)\s*$/.test(line)) frontmatter = false;
+      return '';
+    }
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) {
+        fence = null;
+      }
+      return '';
+    }
+    if (marker) {
+      fence = marker[1];
+      return '';
+    }
+    return line;
+  });
+}
+
+function headingOf(line) {
+  return /^\s{0,3}(#{1,6})[ \t]+(.+?)\s*#*\s*$/.exec(line);
+}
+
+function extractDateFromHeading(text) {
+  const match = DATE_HEADING_RE.exec(text.trim());
+  if (!match) return null;
+  return isValidIsoDate(match[1]) ? match[1] : null;
+}
+
+function taskDeadline(text) {
+  const match = TASK_DEADLINE_RE.exec(text);
+  if (!match) return null;
+  return isValidIsoDate(match[1]) ? match[1] : null;
+}
+
+function wikiLinkLabel(target, alias) {
+  if (alias) return alias.trim();
+  const [rawPath, rawHeading] = target.split('#');
+  const noteName = rawPath ? rawPath.split('/').pop().replace(/\.md$/i, '') : '';
+  if (noteName && rawHeading) return `${noteName} › ${rawHeading}`;
+  if (rawHeading) return `#${rawHeading}`;
+  return noteName || target;
+}
+
+function stripMarkdown(text) {
+  return String(text ?? '')
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => wikiLinkLabel(target, alias))
+    .replace(/\[([^\]\n]+)\]\((?:https?:\/\/|mailto:)[^)\s]+\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*|`([^`]+)`/g, (_, bold, code) => bold ?? code)
+    .trim();
+}
+
+function renderRichText(container, text) {
+  let lastIndex = 0;
+  const matcher = new RegExp(INLINE_TOKEN_RE.source, 'g');
+  for (const match of text.matchAll(matcher)) {
+    const start = match.index;
+    if (start > lastIndex) {
+      container.appendChild(container.ownerDocument.createTextNode(text.slice(lastIndex, start)));
+    }
+    const token = match[0];
+    if (token.startsWith('[[')) {
+      const inner = token.slice(2, -2);
+      const pipe = inner.indexOf('|');
+      const target = pipe >= 0 ? inner.slice(0, pipe) : inner;
+      const alias = pipe >= 0 ? inner.slice(pipe + 1) : '';
+      container.createSpan({ text: wikiLinkLabel(target, alias), cls: 'todays-home-ref' });
+    } else if (token.startsWith('**')) {
+      const strongEl = container.createEl('strong');
+      renderRichText(strongEl, token.slice(2, -2));
+    } else if (token.startsWith('`')) {
+      container.createEl('code', { text: token.slice(1, -1), cls: 'todays-home-code' });
+    } else if (token.startsWith('[')) {
+      const close = token.indexOf('](');
+      const label = close > 1 ? token.slice(1, close) : token;
+      container.createSpan({ text: label, cls: 'todays-home-ref' });
+    }
+    lastIndex = start + token.length;
+  }
+  if (lastIndex < text.length) {
+    container.appendChild(container.ownerDocument.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function parseClockMinutes(hourStr, minStr) {
+  const hour = Number(hourStr);
+  const minute = Number(minStr);
+  if (minute < 0 || minute > 59) return null;
+  if (hour === 24 && minute === 0) return 24 * 60;
+  if (hour < 0 || hour > 23) return null;
+  return hour * 60 + minute;
+}
+
+function parseScheduleText(text, t) {
+  const trimmed = text.trim();
+  const allday = /^(?:終日|全天|all[\s-]?day|ganztägig|ganztags|весь\s+день)(?:\s+|　+|[:：]\s*)(.+)$/i.exec(trimmed);
+  if (allday) {
+    return { kind: 'allday', badge: t.allDay, body: allday[1].trim(), startMin: null, endMin: null };
+  }
+  const range = /^(\d{1,2}):(\d{2})\s*[-–—〜~]\s*(\d{1,2}):(\d{2})(?:\s+|　+)(.+)$/.exec(trimmed);
+  if (range) {
+    const startMin = parseClockMinutes(range[1], range[2]);
+    const endMin = parseClockMinutes(range[3], range[4]);
+    if (startMin !== null && endMin !== null) {
+      const start = `${range[1].padStart(2, '0')}:${range[2]}`;
+      const end = `${range[3].padStart(2, '0')}:${range[4]}`;
+      return { kind: 'range', badge: `${start}–${end}`, body: range[5].trim(), startMin, endMin };
+    }
+  }
+  const point = /^(\d{1,2}):(\d{2})(?:\s+|　+)(.+)$/.exec(trimmed);
+  if (point) {
+    const startMin = parseClockMinutes(point[1], point[2]);
+    if (startMin !== null) {
+      const start = `${point[1].padStart(2, '0')}:${point[2]}`;
+      return { kind: 'point', badge: start, body: point[3].trim(), startMin, endMin: null };
+    }
+  }
+  return { kind: 'none', badge: '', body: trimmed, startMin: null, endMin: null };
+}
+
+function scheduleState(parsed, nowMinutes, isDeadline) {
+  if (parsed.kind !== 'range') return 'upcoming';
+  if (nowMinutes >= parsed.startMin && nowMinutes < parsed.endMin) return 'current';
+  if (nowMinutes >= parsed.endMin && !isDeadline) return 'past';
+  return 'upcoming';
+}
+
+function noteBasename(path) {
+  return path.split('/').pop().replace(/\.md$/i, '');
+}
+
+function buildDisplayNames(paths) {
+  const counts = new Map();
+  for (const path of paths) {
+    const base = noteBasename(path);
+    counts.set(base, (counts.get(base) ?? 0) + 1);
+  }
+  const map = new Map();
+  for (const path of paths) {
+    const base = noteBasename(path);
+    if ((counts.get(base) ?? 0) > 1) {
+      map.set(path, path.replace(/\.md$/i, ''));
+    } else {
+      map.set(path, base);
+    }
+  }
+  return map;
+}
+
+function sourceInfo(entry, today, displayNames) {
+  if (entry.kind === 'schedule' && entry.day) {
+    return {
+      key: entry.path,
+      label: formatCompactDate(entry.day, today),
+      shortLabel: formatCompactDate(entry.day, today),
+    };
+  }
+  const name = displayNames?.get(entry.path) ?? noteBasename(entry.path);
+  return {
+    key: entry.path,
+    label: name,
+    shortLabel: name,
+  };
+}
+
+function cleanTaskBody(entry) {
+  return entry.due ? entry.text.replace(TASK_DEADLINE_RE, '').replace(/\s{2,}/g, ' ').trim() : entry.text;
+}
+
+function sameHeading(actual, target) {
+  return actual.trim().toLowerCase() === target.trim().toLowerCase();
+}
+
+function readNote(path, content, config) {
+  const isStorage = isStoragePath(path, config);
+  const schedule = [];
+  const tasks = [];
+  const memos = [];
+  const daySections = {};
+  let heading = '';
+  let currentDay = null;
+  let currentSubSection = '';
+  let excludedLevel = 0;
+
+  const rawLines = content.split(/\r?\n/);
+  const lines = visibleLines(rawLines);
+
+  for (const [index, line] of lines.entries()) {
+    const title = headingOf(line);
+    if (title) {
+      const level = title[1].length;
+      if (level <= excludedLevel) excludedLevel = 0;
+      if (config.excludeComment && !excludedLevel && lines[index + 1]?.trim() === config.excludeComment) {
+        excludedLevel = level;
+      }
+      heading = title[2];
+
+      if (isStorage) {
+        if (level === 2) {
+          const parsedDay = extractDateFromHeading(heading);
+          currentDay = parsedDay;
+          currentSubSection = '';
+          if (parsedDay && !daySections[parsedDay]) {
+            daySections[parsedDay] = { line: index, sections: {} };
+          }
+        } else if (level === 3 && currentDay) {
+          currentSubSection = heading;
+          const key = heading.trim().toLowerCase();
+          if (daySections[currentDay] && daySections[currentDay].sections[key] === undefined) {
+            daySections[currentDay].sections[key] = index;
+          }
+        } else if (level < 2) {
+          currentDay = null;
+          currentSubSection = '';
+        }
+      }
+      continue;
+    }
+
+    const task = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s+(\S.*)$/.exec(line);
+    if (task && !excludedLevel) {
+      const rawLine = rawLines[index];
+      tasks.push({
+        kind: 'task',
+        text: task[1].trim(),
+        due: taskDeadline(task[1]),
+        path,
+        heading: isStorage && currentDay ? `${currentDay}${currentSubSection ? ` › ${currentSubSection}` : ''}` : heading,
+        day: isStorage ? currentDay : null,
+        line: index,
+        rawLine,
+        doneLine: rawLine.replace(TASK_LINE_RE, '$1x$2'),
+      });
+    }
+
+    if (isStorage && currentDay && !excludedLevel && sameHeading(currentSubSection, config.scheduleHeading)) {
+      const event = line.trim().replace(/^[-*+](?:\s+|$)/, '').replace(/^\[[ xX]\]\s*/, '');
+      if (event && !/^([-*_])\1{2,}$/.test(event) && !/^<!--.*-->$/.test(event)) {
+        schedule.push({
+          kind: 'schedule',
+          text: event,
+          path,
+          heading: `${currentDay} › ${currentSubSection}`,
+          day: currentDay,
+          line: index,
+        });
+      }
+    }
+
+    if (isStorage && currentDay && !excludedLevel && sameHeading(currentSubSection, config.memoHeading)) {
+      const trimmed = line.trim();
+      if (!trimmed || /^([-*_])\1{2,}$/.test(trimmed) || /^<!--.*-->$/.test(trimmed)) continue;
+      const leadingSpaces = (/^(\s*)/.exec(line)?.[1] ?? '').replace(/\t/g, '  ').length;
+      const bullet = /^[-*+]\s+(.*)$/.exec(trimmed);
+      const body = (bullet ? bullet[1] : trimmed).trim();
+      if (!body || /^\[ \]$/.test(body)) continue;
+      memos.push({
+        kind: 'memo',
+        text: body,
+        path,
+        heading: `${currentDay} › ${currentSubSection}`,
+        day: currentDay,
+        line: index,
+        indent: bullet ? Math.min(2, Math.floor(leadingSpaces / 2)) : 0,
+      });
+    }
+  }
+
+  return { path, isStorage, schedule, tasks, memos, daySections };
+}
+
+function lineStarts(content) {
+  return [0, ...Array.from(content.matchAll(/\r?\n/g), match => match.index + match[0].length)];
+}
+
+function buildDayBlock(day, subHeading, entry, newline) {
+  return [`## ${day}`, '', `### ${subHeading}`, entry, ''].join(newline);
+}
+
+function captureToStorageEdit(content, day, subHeading, entry, config) {
+  const newline = content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = content.split(/\r?\n/);
+  const starts = lineStarts(content);
+  const headings = visibleLines(lines).map(headingOf);
+
+  // Locate ## YYYY-MM-DD section
+  let dayStart = -1;
+  let dayEnd = lines.length;
+  let firstH2 = -1;
+  for (let i = 0; i < headings.length; i++) {
+    const h = headings[i];
+    if (!h) continue;
+    const level = h[1].length;
+    if (level === 2 && firstH2 === -1) firstH2 = i;
+    if (dayStart !== -1 && level <= 2) {
+      dayEnd = i;
+      break;
+    }
+    if (dayStart === -1 && level === 2 && extractDateFromHeading(h[2]) === day) {
+      dayStart = i;
+    }
+  }
+
+  // Date section does not exist yet: insert in reverse-chronological order (newest date on top)
+  if (dayStart === -1) {
+    const block = buildDayBlock(day, subHeading, entry, newline);
+    let insertLine = -1;
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      if (!h || h[1].length !== 2) continue;
+      const existingDay = extractDateFromHeading(h[2]);
+      if (existingDay && existingDay < day) {
+        insertLine = i;
+        break;
+      }
+    }
+    if (insertLine !== -1) {
+      return { start: starts[insertLine], end: starts[insertLine], text: `${block}${newline}` };
+    }
+    if (firstH2 !== -1) {
+      const end = content.length;
+      const prefix = content.endsWith('\n') ? newline : newline + newline;
+      return { start: end, end, text: `${prefix}${block}` };
+    }
+    const end = content.length;
+    const prefix = end === 0 ? '' : content.endsWith('\n') ? newline : newline + newline;
+    return { start: end, end, text: `${prefix}${block}` };
+  }
+
+  // Locate ### subHeading within [dayStart + 1, dayEnd)
+  let subIndex = -1;
+  for (let i = dayStart + 1; i < dayEnd; i++) {
+    const h = headings[i];
+    if (h && h[1].length === 3 && sameHeading(h[2], subHeading)) {
+      subIndex = i;
+      break;
+    }
+  }
+
+  if (subIndex === -1) {
+    // Keep canonical order: Schedule -> Notes -> Tasks
+    const order = [config.scheduleHeading, config.memoHeading, config.taskHeading].map(s => s.trim().toLowerCase());
+    const targetRank = order.indexOf(subHeading.trim().toLowerCase());
+    let insertBefore = -1;
+    if (targetRank >= 0) {
+      for (let i = dayStart + 1; i < dayEnd; i++) {
+        const h = headings[i];
+        if (!h || h[1].length !== 3) continue;
+        const rank = order.indexOf(h[2].trim().toLowerCase());
+        if (rank > targetRank) {
+          insertBefore = i;
+          break;
+        }
+      }
+    }
+    if (insertBefore !== -1) {
+      return {
+        start: starts[insertBefore],
+        end: starts[insertBefore],
+        text: [`### ${subHeading}`, entry, '', ''].join(newline),
+      };
+    }
+    const insertPos = dayEnd < lines.length ? starts[dayEnd] : content.length;
+    const prefix = insertPos === content.length
+      ? (content.endsWith('\n') ? newline : newline + newline)
+      : '';
+    const suffix = dayEnd < lines.length ? newline : '';
+    return {
+      start: insertPos,
+      end: insertPos,
+      text: `${prefix}### ${subHeading}${newline}${entry}${newline}${suffix}`,
+    };
+  }
+
+  // Insert at the top of existing ### subHeading section
+  let insertAt = subIndex + 1;
+  while (insertAt < dayEnd && !lines[insertAt].trim()) insertAt++;
+  if (insertAt === dayEnd) {
+    const targetLine = subIndex + 1;
+    if (targetLine < dayEnd) {
+      const endPos = dayEnd < lines.length ? starts[dayEnd] : content.length;
+      const trail = dayEnd < lines.length ? newline : '';
+      return { start: starts[targetLine], end: endPos, text: `${entry}${newline}${trail}` };
+    }
+    const endPos = dayEnd < lines.length ? starts[dayEnd] : content.length;
+    const prefix = endPos === content.length && !content.endsWith('\n') ? newline : '';
+    const trail = dayEnd < lines.length ? newline : '';
+    return { start: endPos, end: endPos, text: `${prefix}${entry}${newline}${trail}` };
+  }
+  if (headings[insertAt]) {
+    const targetLine = subIndex + 1;
+    return {
+      start: starts[targetLine],
+      end: starts[insertAt],
+      text: `${entry}${newline}${newline}`,
+    };
+  }
+  const placeholder = /^\s*[-*+]\s+\[ \]\s*$/.test(lines[insertAt]);
+  return {
+    start: starts[insertAt],
+    end: starts[insertAt + Number(placeholder)] ?? content.length,
+    text: `${entry}${newline}`,
+  };
+}
+
+function withStorageCapture(content, day, subHeading, entry, config) {
+  const { start, end, text } = captureToStorageEdit(content, day, subHeading, entry, config);
+  return content.slice(0, start) + text + content.slice(end);
+}
+
+function taskToggleEdit(content, entry, completed) {
+  const expected = completed ? entry.rawLine : entry.doneLine;
+  const replacement = completed ? entry.doneLine : entry.rawLine;
+  if (!expected || !replacement || expected === replacement) return null;
+
+  const rawLines = content.split(/\r?\n/);
+  const visible = visibleLines(rawLines);
+  let targetIndex = -1;
+
+  if (Number.isInteger(entry.line) && visible[entry.line] === expected && rawLines[entry.line] === expected) {
+    targetIndex = entry.line;
+  } else {
+    const matches = [];
+    for (let i = 0; i < rawLines.length; i++) {
+      if (visible[i] === expected && rawLines[i] === expected) matches.push(i);
+    }
+    if (matches.length === 1) targetIndex = matches[0];
+  }
+  if (targetIndex === -1) return null;
+
+  const starts = lineStarts(content);
+  const start = starts[targetIndex];
+  const end = start + rawLines[targetIndex].length;
+  return { start, end, text: replacement, line: targetIndex };
+}
+
+function compareTasksByDue(left, right, locale) {
+  return (left.due ?? '9999-99-99').localeCompare(right.due ?? '9999-99-99')
+    || left.path.localeCompare(right.path, locale)
+    || left.line - right.line;
+}
+
+function groupTasks(tasks, today, displayNames, locale, t) {
+  const overdue = [];
+  const dated = [];
+  const byNote = new Map();
+
+  for (const task of tasks) {
+    if (task.due && task.due < today) {
+      overdue.push(task);
+    } else if (task.due) {
+      dated.push(task);
+    } else {
+      const list = byNote.get(task.path) ?? [];
+      list.push(task);
+      byNote.set(task.path, list);
+    }
+  }
+
+  const groups = [];
+  if (overdue.length) {
+    groups.push({
+      id: 'overdue',
+      title: t.groupOverdue,
+      tone: 'overdue',
+      showSourceBadge: true,
+      showHeadingLabels: false,
+      items: overdue.sort((a, b) => compareTasksByDue(a, b, locale)),
+    });
+  }
+  if (dated.length) {
+    groups.push({
+      id: 'dated',
+      title: t.groupDated,
+      tone: 'dated',
+      showSourceBadge: true,
+      showHeadingLabels: false,
+      items: dated.sort((a, b) => compareTasksByDue(a, b, locale)),
+    });
+  }
+
+  const sortedPaths = Array.from(byNote.keys()).sort((a, b) => {
+    const na = displayNames.get(a) ?? noteBasename(a);
+    const nb = displayNames.get(b) ?? noteBasename(b);
+    return na.localeCompare(nb, locale);
+  });
+  for (const path of sortedPaths) {
+    const items = byNote.get(path).sort((a, b) => a.line - b.line);
+    groups.push({
+      id: path,
+      title: displayNames.get(path) ?? noteBasename(path),
+      path,
+      tone: 'project',
+      showSourceBadge: false,
+      showHeadingLabels: true,
+      items,
+    });
+  }
+  return groups;
+}
+
+class CaptureModal extends Modal {
+  constructor(app, plugin, kind) {
+    super(app);
+    this.plugin = plugin;
+    this.kind = kind; // 'event' | 'memo' | 'task'
+  }
+
+  onOpen() {
+    const config = this.plugin.getRuntimeConfig();
+    const { t } = config;
+    const isEvent = this.kind === 'event';
+    const isMemo = this.kind === 'memo';
+    const today = todayLocal();
+
+    this.setTitle(isEvent ? t.modalAddEventTitle : (isMemo ? t.modalAddMemoTitle : t.modalAddTaskTitle));
+    const form = this.contentEl.createEl('form', { cls: 'todays-home-capture' });
+
+    const label = form.createEl('label', {
+      text: isEvent ? t.modalEventLabel : (isMemo ? t.modalMemoLabel : t.modalTaskLabel),
+    });
+    const input = label.createEl('input', {
+      type: 'text',
+      attr: {
+        placeholder: isEvent
+          ? t.modalEventPlaceholder
+          : (isMemo ? t.modalMemoPlaceholder : t.modalTaskPlaceholder),
+      },
+    });
+    input.required = true;
+    input.enterKeyHint = 'done';
+
+    let dateInput = null;
+    let timeInput = null;
+    let deadlineCheckbox = null;
+
+    if (isEvent) {
+      const dateLabel = form.createEl('label', { text: t.modalDateLabel });
+      dateInput = dateLabel.createEl('input', { type: 'date' });
+      dateInput.value = today;
+      dateInput.required = true;
+
+      const presets = form.createDiv({ cls: 'todays-home-date-presets' });
+      const options = [
+        { label: t.presetToday, value: today },
+        { label: t.presetTomorrow, value: addDays(today, 1) },
+        { label: t.preset3Days, value: addDays(today, 3) },
+        { label: t.preset1Week, value: addDays(today, 7) },
+      ];
+      for (const opt of options) {
+        const btn = presets.createEl('button', {
+          text: opt.label,
+          type: 'button',
+          cls: 'todays-home-preset-btn',
+        });
+        btn.addEventListener('click', () => {
+          dateInput.value = opt.value;
+          input.focus();
+        });
+      }
+
+      const timeLabel = form.createEl('label', { text: t.modalTimeLabel });
+      timeInput = timeLabel.createEl('input', {
+        type: 'text',
+        attr: { placeholder: t.modalTimePlaceholder },
+      });
+
+      const deadlineRow = form.createEl('label', { cls: 'todays-home-check-option' });
+      deadlineCheckbox = deadlineRow.createEl('input', { type: 'checkbox' });
+      deadlineRow.createSpan({ text: t.modalDeadlineToggle });
+    }
+
+    if (!isEvent && !isMemo) {
+      const dateLabel = form.createEl('label', { text: t.modalDueLabel });
+      dateInput = dateLabel.createEl('input', { type: 'date' });
+      const presets = form.createDiv({ cls: 'todays-home-date-presets' });
+      const options = [
+        { label: t.presetToday, value: today },
+        { label: t.presetTomorrow, value: addDays(today, 1) },
+        { label: t.preset3Days, value: addDays(today, 3) },
+        { label: t.preset1Week, value: addDays(today, 7) },
+        { label: t.presetClear, value: '' },
+      ];
+      for (const opt of options) {
+        const btn = presets.createEl('button', {
+          text: opt.label,
+          type: 'button',
+          cls: 'todays-home-preset-btn',
+        });
+        btn.addEventListener('click', () => {
+          dateInput.value = opt.value;
+          input.focus();
+        });
+      }
+    }
+
+    const buttons = form.createDiv({ cls: 'modal-button-container' });
+    const cancel = buttons.createEl('button', { text: t.btnCancel, type: 'button' });
+    cancel.addEventListener('click', () => this.close());
+    const save = buttons.createEl('button', { text: t.btnSave, cls: 'mod-cta', type: 'submit' });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (!value || save.disabled) return;
+      save.disabled = true;
+      try {
+        if (isEvent) {
+          const eventDay = dateInput?.value && isValidIsoDate(dateInput.value) ? dateInput.value : today;
+          await this.plugin.captureEvent({
+            day: eventDay,
+            text: value,
+            time: timeInput?.value?.trim() ?? '',
+            isDeadline: Boolean(deadlineCheckbox?.checked),
+          });
+          this.close();
+          new Notice(t.noticeSavedEvent);
+        } else {
+          await this.plugin.capture(this.kind, value, dateInput?.value);
+          this.close();
+          new Notice(isMemo ? t.noticeSavedMemo : t.noticeSavedTask);
+        }
+      } catch (error) {
+        console.error("Today's Home: failed to save entry", error);
+        new Notice(t.noticeSaveFailed);
+        save.disabled = false;
+      }
+    });
+    input.focus();
+  }
+
+  onClose() {
+    this.contentEl.empty();
+  }
+}
+
+class TodaysHomeView extends MarkdownRenderChild {
+  constructor(container, plugin, sourcePath) {
+    super(container);
+    this.plugin = plugin;
+    this.app = plugin.app;
+    this.sourcePath = sourcePath;
+    this.notes = new Map();
+    this.revision = 0;
+    this.state = null;
+    this.taskFilter = 'all';
+    this.taskMode = 'grouped';
+    this.collapsedGroups = new Set();
+    this.sectionEls = {};
+    this.timer = null;
+  }
+
+  onload() {
+    this.plugin.registerView(this);
+    const { t } = this.plugin.getRuntimeConfig();
+    this.root = this.containerEl.createDiv({ cls: 'todays-home' });
+    this.root.createEl('p', { text: t.loading, cls: 'todays-home-status' });
+
+    const { vault } = this.app;
+    const changed = path => {
+      const config = this.plugin.getRuntimeConfig();
+      if (!isScanSourcePath(path, config)) return;
+      this.notes.delete(path);
+      window.clearTimeout(this.timer);
+      this.timer = window.setTimeout(() => this.refresh(), 150);
+    };
+
+    for (const event of ['create', 'modify', 'delete']) {
+      this.registerEvent(vault.on(event, file => changed(file.path)));
+    }
+    this.registerEvent(vault.on('rename', (file, oldPath) => {
+      changed(oldPath);
+      changed(file.path);
+    }));
+
+    const tick = () => {
+      const now = nowPartsLocal();
+      if (this.day !== now.day) {
+        this.refresh();
+      } else if (this.state && this.lastMinute !== now.minutes) {
+        this.lastMinute = now.minutes;
+        if (this.state.todaySchedule.some(ev => ev.parsed.kind === 'range')) {
+          this.render();
+        }
+      }
+    };
+    this.registerDomEvent(window, 'focus', tick);
+    this.registerInterval(window.setInterval(tick, 30_000));
+    this.refresh();
+  }
+
+  onunload() {
+    window.clearTimeout(this.timer);
+    this.revision++;
+    this.plugin.unregisterView(this);
+  }
+
+  async refresh(forceReload = false) {
+    const revision = ++this.revision;
+    if (forceReload) this.notes.clear();
+
+    const config = this.plugin.getRuntimeConfig();
+    const { t, locale } = config;
+    const now = nowPartsLocal();
+    const day = this.day = now.day;
+    this.lastMinute = now.minutes;
+    const end = addDays(day, config.deadlineWindowDays);
+    const { vault } = this.app;
+    let unreadable = 0;
+
+    const files = vault.getMarkdownFiles().filter(file => isScanSourcePath(file.path, config));
+
+    try {
+      const schedule = [];
+      const tasks = [];
+      const todayMemos = [];
+      let storageNote = null;
+
+      for (let offset = 0; offset < files.length; offset += 32) {
+        const notes = await Promise.all(files.slice(offset, offset + 32).map(async file => {
+          const cached = this.notes.get(file.path);
+          const { mtime, size } = file.stat;
+          if (cached?.mtime === mtime && cached.size === size) return cached.note;
+          try {
+            const note = readNote(file.path, await vault.cachedRead(file), config);
+            if (revision === this.revision) this.notes.set(file.path, { mtime, size, note });
+            return note;
+          } catch {
+            unreadable++;
+            return null;
+          }
+        }));
+        if (revision !== this.revision) return;
+
+        for (const note of notes) {
+          if (!note) continue;
+          if (note.isStorage) {
+            storageNote = note;
+            for (const event of note.schedule) {
+              if (event.day >= day && event.day <= end) schedule.push(event);
+            }
+            for (const memo of note.memos) {
+              if (memo.day === day) todayMemos.push(memo);
+            }
+          }
+          for (const task of note.tasks) {
+            tasks.push(task);
+          }
+        }
+      }
+
+      const todaySchedule = schedule
+        .filter(event => event.day === day)
+        .map(event => ({
+          ...event,
+          parsed: parseScheduleText(event.text, t),
+          isDeadline: Boolean(config.deadlineRegex && config.deadlineRegex.test(event.text)),
+        }));
+
+      const byDate = (left, right) => {
+        const ld = left.due ?? left.day;
+        const rd = right.due ?? right.day;
+        if (ld !== rd) return ld.localeCompare(rd);
+        const lt = left.kind === 'schedule' ? (parseScheduleText(left.text, t).startMin ?? 9999) : 9999;
+        const rt = right.kind === 'schedule' ? (parseScheduleText(right.text, t).startMin ?? 9999) : 9999;
+        return lt - rt || left.line - right.line;
+      };
+
+      const scheduleDeadlines = config.deadlineRegex
+        ? schedule.filter(event => config.deadlineRegex.test(event.text))
+        : [];
+      const deadlines = scheduleDeadlines
+        .concat(tasks.filter(task => task.due && task.due >= day && task.due <= end))
+        .sort(byDate);
+
+      tasks.sort((a, b) => compareTasksByDue(a, b, locale));
+
+      const taskPaths = new Set(tasks.map(task => task.path));
+      const displayNames = buildDisplayNames(taskPaths);
+
+      this.state = {
+        config,
+        day,
+        updatedAt: now.timeText,
+        storageNote,
+        todaySchedule,
+        deadlines,
+        tasks,
+        todayMemos,
+        displayNames,
+        unreadable,
+      };
+      this.render();
+    } catch (error) {
+      if (revision !== this.revision) return;
+      console.error("Today's Home: failed to read notes", error);
+      this.root.empty();
+      const box = this.root.createDiv({ cls: 'todays-home-error' });
+      box.createEl('p', { text: t.loadError });
+      box.createEl('button', { text: t.retryBtn }).addEventListener('click', () => this.refresh(true));
+    }
+  }
+
+  createJumpButton(parent, options) {
+    const {
+      label,
+      title,
+      cls = '',
+      onOpen,
+      icon = 'arrow-up-right',
+    } = options;
+    const { t } = this.state.config;
+    const btn = parent.createEl('button', {
+      type: 'button',
+      cls: `todays-home-jump ${cls}`.trim(),
+      attr: {
+        'aria-label': title || t.openGenericTitle(label),
+        title: title || t.openGenericTitle(label),
+      },
+    });
+    if (label) btn.createSpan({ text: label, cls: 'todays-home-jump-label' });
+    const iconEl = btn.createSpan({ cls: 'todays-home-jump-icon', attr: { 'aria-hidden': 'true' } });
+    renderIcon(iconEl, icon);
+    btn.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      onOpen(event.metaKey || event.ctrlKey);
+    });
+    btn.addEventListener('auxclick', event => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onOpen(true);
+    });
+    return btn;
+  }
+
+  createActionButton(parent, { text, icon, cls = '', title, onClick }) {
+    const btn = parent.createEl('button', {
+      type: 'button',
+      cls: `todays-home-action-btn ${cls}`.trim(),
+      attr: title ? { title, 'aria-label': title } : {},
+    });
+    if (icon) {
+      const iconEl = btn.createSpan({ cls: 'todays-home-btn-icon', attr: { 'aria-hidden': 'true' } });
+      renderIcon(iconEl, icon);
+    }
+    if (text) btn.createSpan({ text });
+    btn.addEventListener('click', event => onClick(event));
+    return btn;
+  }
+
+  async openEntry(entry, newLeaf = false) {
+    const file = this.app.vault.getFileByPath(entry.path);
+    if (file instanceof TFile && Number.isInteger(entry.line)) {
+      await this.app.workspace.getLeaf(newLeaf).openFile(file, {
+        active: true,
+        eState: { line: entry.line },
+      });
+      return;
+    }
+    const link = entry.path + (entry.heading ? `#${stripMarkdown(entry.heading)}` : '');
+    this.app.workspace.openLinkText(link, this.sourcePath, newLeaf);
+  }
+
+  async openFileAtLine(path, line, newLeaf = false) {
+    const file = this.app.vault.getFileByPath(path);
+    if (file instanceof TFile) {
+      const opts = Number.isInteger(line) ? { active: true, eState: { line } } : { active: true };
+      await this.app.workspace.getLeaf(newLeaf).openFile(file, opts);
+      return;
+    }
+    this.app.workspace.openLinkText(path, this.sourcePath, newLeaf);
+  }
+
+  async openStorageSection(sectionName, newLeaf = false) {
+    const storageNote = this.state?.storageNote;
+    const today = this.state?.day ?? todayLocal();
+    if (storageNote) {
+      const dayInfo = storageNote.daySections[today];
+      const key = sectionName.trim().toLowerCase();
+      const targetLine = dayInfo?.sections[key] ?? dayInfo?.line ?? null;
+      await this.openFileAtLine(storageNote.path, targetLine, newLeaf);
+      return;
+    }
+    await this.plugin.openStorageNote(newLeaf, today, sectionName);
+  }
+
+  async handleTaskToggle(entry, checkbox) {
+    const { t } = this.state.config;
+    checkbox.disabled = true;
+    const ok = await this.plugin.toggleTask(entry, true);
+    if (!ok) {
+      checkbox.checked = false;
+      checkbox.disabled = false;
+      new Notice(t.noticeTaskConflict);
+      return;
+    }
+    this.notes.delete(entry.path);
+    await this.refresh();
+
+    const doc = this.containerEl.ownerDocument;
+    const fragment = doc.createDocumentFragment();
+    const wrap = doc.createElement('div');
+    wrap.className = 'todays-home-toast';
+    const msg = doc.createElement('span');
+    const summary = stripMarkdown(cleanTaskBody(entry));
+    const truncated = summary.length > 26 ? `${summary.slice(0, 26)}…` : summary;
+    msg.textContent = t.toastCompleted(truncated);
+    wrap.appendChild(msg);
+    const undo = doc.createElement('button');
+    undo.type = 'button';
+    undo.className = 'todays-home-toast-undo';
+    undo.textContent = t.toastUndo;
+    wrap.appendChild(undo);
+    fragment.appendChild(wrap);
+
+    const notice = new Notice(fragment, 6000);
+    undo.addEventListener('click', async () => {
+      undo.disabled = true;
+      const restored = await this.plugin.toggleTask(entry, false);
+      notice.hide();
+      if (restored) {
+        this.notes.delete(entry.path);
+        await this.refresh();
+        new Notice(t.noticeTaskRestored);
+      } else {
+        new Notice(t.noticeTaskRestoreFailed);
+      }
+    });
+  }
+
+  scrollToSection(key) {
+    const target = this.sectionEls[key];
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  render() {
+    if (!this.state) return;
+    const {
+      config,
+      day,
+      updatedAt,
+      todaySchedule,
+      deadlines,
+      tasks,
+      todayMemos,
+      displayNames,
+      unreadable,
+    } = this.state;
+    const { t, locale } = config;
+    const nowMinutes = nowPartsLocal().minutes;
+    const overdueCount = tasks.filter(task => task.due && task.due < day).length;
+    const todayDeadlineCount = deadlines.filter(item => (item.due ?? item.day) === day).length;
+
+    this.root.empty();
+    this.sectionEls = {};
+
+    // Header
+    const header = this.root.createEl('header', { cls: 'todays-home-header' });
+    const headerTop = header.createDiv({ cls: 'todays-home-header-top' });
+    const titleBlock = headerTop.createDiv({ cls: 'todays-home-title-block' });
+    titleBlock.createEl('div', { text: formatFullDate(day, locale), cls: 'todays-home-date' });
+    titleBlock.createEl('div', { text: t.pluginTitle, cls: 'todays-home-subtitle' });
+
+    const utilBtns = headerTop.createDiv({ cls: 'todays-home-utils' });
+    this.createActionButton(utilBtns, {
+      icon: 'refresh-cw',
+      cls: 'todays-home-icon-btn',
+      title: t.refreshTitle,
+      onClick: () => this.refresh(true),
+    });
+    this.createActionButton(utilBtns, {
+      text: t.settingsLabel,
+      icon: 'settings',
+      cls: 'todays-home-ghost-btn',
+      title: t.settingsTitle,
+      onClick: () => this.plugin.openSettings(),
+    });
+
+    // Summary pills (in-page jump)
+    const summary = header.createDiv({ cls: 'todays-home-summary' });
+    const addStat = (label, count, sectionKey, tone = 'neutral') => {
+      const pill = summary.createEl('button', {
+        type: 'button',
+        cls: `todays-home-stat is-${tone}`,
+        attr: { title: t.scrollTo(label) },
+      });
+      pill.createSpan({ text: label, cls: 'todays-home-stat-label' });
+      pill.createSpan({ text: String(count), cls: 'todays-home-stat-value' });
+      pill.addEventListener('click', () => this.scrollToSection(sectionKey));
+    };
+    addStat(t.statSchedule, todaySchedule.length, 'schedule', todaySchedule.length ? 'accent' : 'muted');
+    addStat(t.statDeadlines, deadlines.length, 'deadlines', todayDeadlineCount ? 'warn' : (deadlines.length ? 'neutral' : 'muted'));
+    if (overdueCount > 0) addStat(t.statOverdue, overdueCount, 'tasks', 'danger');
+    addStat(t.statTasks, tasks.length, 'tasks', tasks.length ? 'neutral' : 'muted');
+    addStat(t.statMemos, todayMemos.length, 'memos', todayMemos.length ? 'neutral' : 'muted');
+
+    // Primary Actions (self-contained: event, note, task)
+    const actions = header.createDiv({ cls: 'todays-home-actions' });
+    this.createActionButton(actions, {
+      text: t.btnAddEvent,
+      icon: 'calendar-plus',
+      onClick: () => this.plugin.openCapture('event'),
+    });
+    this.createActionButton(actions, {
+      text: t.btnAddMemo,
+      icon: 'pen-line',
+      cls: 'mod-cta',
+      onClick: () => this.plugin.openCapture('memo'),
+    });
+    this.createActionButton(actions, {
+      text: t.btnAddTask,
+      icon: 'plus-circle',
+      onClick: () => this.plugin.openCapture('task'),
+    });
+
+    // Sections
+    this.renderScheduleSection(todaySchedule, nowMinutes, config);
+    this.renderDeadlinesSection(deadlines, day, displayNames, config);
+    this.renderTasksSection(tasks, day, displayNames, config);
+    this.renderMemosSection(todayMemos, config);
+
+    if (unreadable) {
+      this.root.createEl('p', {
+        text: t.unreadableWarning(unreadable),
+        cls: 'todays-home-warning',
+      });
+    }
+
+    const footer = this.root.createEl('footer', { cls: 'todays-home-footer' });
+    footer.createSpan({ text: t.updatedAt(updatedAt) });
+    if (config.showFooterHint) {
+      footer.createSpan({ text: '·', cls: 'todays-home-footer-sep' });
+      footer.createSpan({ text: t.footerHint });
+    }
+  }
+
+  createSection(key, { title, icon, count, rightBuilder }) {
+    const section = this.root.createEl('section', { cls: 'todays-home-section' });
+    this.sectionEls[key] = section;
+    const head = section.createDiv({ cls: 'todays-home-section-head' });
+    const left = head.createDiv({ cls: 'todays-home-section-title' });
+    if (icon) {
+      const iconEl = left.createSpan({ cls: 'todays-home-section-icon', attr: { 'aria-hidden': 'true' } });
+      renderIcon(iconEl, icon);
+    }
+    left.createEl('h2', { text: title });
+    left.createSpan({ text: String(count), cls: 'todays-home-count' });
+    if (rightBuilder) {
+      const right = head.createDiv({ cls: 'todays-home-section-right' });
+      rightBuilder(right);
+    }
+    return section;
+  }
+
+  renderScheduleSection(entries, nowMinutes, config) {
+    const { t } = config;
+    const section = this.createSection('schedule', {
+      title: t.sectionSchedule,
+      icon: 'calendar-clock',
+      count: entries.length,
+      rightBuilder: right => {
+        this.createJumpButton(right, {
+          label: t.openScheduleBtn,
+          title: t.openScheduleTitle,
+          cls: 'is-subtle',
+          onOpen: newLeaf => this.openStorageSection(config.scheduleHeading, newLeaf),
+        });
+      },
+    });
+
+    if (!entries.length) {
+      section.createEl('p', { text: t.emptySchedule, cls: 'todays-home-empty' });
+      return;
+    }
+
+    const list = section.createEl('ul', { cls: 'todays-home-list todays-home-schedule-list' });
+    for (const entry of entries) {
+      const state = scheduleState(entry.parsed, nowMinutes, entry.isDeadline);
+      const item = list.createEl('li', {
+        cls: `todays-home-row todays-home-schedule-row is-${state}${entry.isDeadline ? ' is-deadline' : ''}`,
+      });
+
+      const timeCol = item.createDiv({ cls: 'todays-home-time-col' });
+      if (entry.parsed.badge) {
+        timeCol.createSpan({
+          text: entry.parsed.badge,
+          cls: `todays-home-time-pill is-${entry.parsed.kind}`,
+        });
+      } else {
+        timeCol.createSpan({ text: t.notePill, cls: 'todays-home-time-pill is-none' });
+      }
+
+      const body = item.createDiv({ cls: 'todays-home-body' });
+      const textEl = body.createSpan({ cls: 'todays-home-text' });
+      renderRichText(textEl, entry.parsed.body);
+
+      const tags = item.createDiv({ cls: 'todays-home-row-end' });
+      if (state === 'current') {
+        tags.createSpan({ text: t.inProgress, cls: 'todays-home-badge is-current' });
+      }
+      if (entry.isDeadline) {
+        tags.createSpan({ text: t.deadlineBadge, cls: 'todays-home-badge is-today' });
+      }
+    }
+  }
+
+  renderDeadlinesSection(entries, today, displayNames, config) {
+    const { t, locale, deadlineWindowDays } = config;
+    const section = this.createSection('deadlines', {
+      title: t.sectionDeadlines(deadlineWindowDays),
+      icon: 'alarm-clock',
+      count: entries.length,
+    });
+
+    if (!entries.length) {
+      section.createEl('p', { text: t.emptyDeadlines(deadlineWindowDays), cls: 'todays-home-empty' });
+      return;
+    }
+
+    const list = section.createEl('ul', { cls: 'todays-home-list' });
+    for (const entry of entries) {
+      const targetDay = entry.due ?? entry.day;
+      const meta = deadlineMeta(targetDay, today, t);
+      const src = sourceInfo(entry, today, displayNames);
+      const item = list.createEl('li', { cls: `todays-home-row todays-home-deadline-row is-tone-${meta.tone}` });
+
+      if (entry.kind === 'task') {
+        const checkWrap = item.createDiv({ cls: 'todays-home-check-col' });
+        const checkbox = checkWrap.createEl('input', {
+          type: 'checkbox',
+          cls: 'todays-home-checkbox',
+          attr: { 'aria-label': t.completeTaskAria(stripMarkdown(cleanTaskBody(entry))) },
+        });
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) this.handleTaskToggle(entry, checkbox);
+        });
+      }
+
+      const main = item.createDiv({ cls: 'todays-home-deadline-main' });
+      const metaRow = main.createDiv({ cls: 'todays-home-meta-row' });
+      metaRow.createSpan({ text: meta.label, cls: `todays-home-badge is-${meta.tone}` });
+      metaRow.createSpan({ text: formatShortDate(targetDay, today, locale), cls: 'todays-home-meta-date' });
+
+      let bodyText = entry.kind === 'task' ? cleanTaskBody(entry) : entry.text;
+      if (entry.kind === 'schedule') {
+        const parsed = parseScheduleText(entry.text, t);
+        if (parsed.badge) {
+          metaRow.createSpan({ text: parsed.badge, cls: 'todays-home-meta-time' });
+        }
+        bodyText = parsed.body;
+      } else {
+        metaRow.createSpan({ text: t.taskKind, cls: 'todays-home-kind-tag' });
+      }
+
+      const textEl = main.createDiv({ cls: 'todays-home-text' });
+      renderRichText(textEl, bodyText);
+
+      const endCol = item.createDiv({ cls: 'todays-home-row-end' });
+      const headingLabel = entry.heading ? ` › ${stripMarkdown(entry.heading)}` : '';
+      this.createJumpButton(endCol, {
+        label: src.shortLabel,
+        title: t.openPathTitle(entry.path, headingLabel),
+        onOpen: newLeaf => this.openEntry(entry, newLeaf),
+      });
+    }
+  }
+
+  renderTasksSection(tasks, today, displayNames, config) {
+    const { t, locale } = config;
+    const section = this.createSection('tasks', {
+      title: t.sectionTasks,
+      icon: 'list-todo',
+      count: tasks.length,
+      rightBuilder: tasks.length
+        ? right => {
+          const seg = right.createDiv({ cls: 'todays-home-segment', attr: { role: 'group', 'aria-label': t.viewModeAria } });
+          const addMode = (mode, label) => {
+            const btn = seg.createEl('button', {
+              type: 'button',
+              text: label,
+              cls: `todays-home-segment-btn${this.taskMode === mode ? ' is-active' : ''}`,
+              attr: { 'aria-pressed': String(this.taskMode === mode) },
+            });
+            btn.addEventListener('click', () => {
+              if (this.taskMode === mode) return;
+              this.taskMode = mode;
+              this.render();
+            });
+          };
+          addMode('grouped', t.modeGrouped);
+          addMode('due', t.modeDue);
+        }
+        : null,
+    });
+
+    if (!tasks.length) {
+      section.createEl('p', { text: t.emptyTasks, cls: 'todays-home-empty' });
+      return;
+    }
+
+    const dueCount = tasks.filter(task => Boolean(task.due)).length;
+    const noteCounts = new Map();
+    for (const task of tasks) {
+      noteCounts.set(task.path, (noteCounts.get(task.path) ?? 0) + 1);
+    }
+
+    const filters = [{ key: 'all', label: t.filterAll, count: tasks.length }];
+    if (dueCount > 0) filters.push({ key: 'due', label: t.filterDue, count: dueCount });
+
+    const sortedPaths = Array.from(noteCounts.keys()).sort((a, b) => {
+      const na = displayNames.get(a) ?? noteBasename(a);
+      const nb = displayNames.get(b) ?? noteBasename(b);
+      return na.localeCompare(nb, locale);
+    });
+    for (const path of sortedPaths) {
+      filters.push({
+        key: path,
+        label: displayNames.get(path) ?? noteBasename(path),
+        count: noteCounts.get(path),
+      });
+    }
+
+    if (!filters.some(f => f.key === this.taskFilter)) {
+      this.taskFilter = 'all';
+    }
+
+    if (filters.length > 2) {
+      const bar = section.createDiv({ cls: 'todays-home-filters', attr: { role: 'group', 'aria-label': t.filterAria } });
+      for (const filter of filters) {
+        const chip = bar.createEl('button', {
+          type: 'button',
+          cls: `todays-home-chip${this.taskFilter === filter.key ? ' is-active' : ''}`,
+          attr: { 'aria-pressed': String(this.taskFilter === filter.key) },
+        });
+        chip.createSpan({ text: filter.label });
+        chip.createSpan({ text: String(filter.count), cls: 'todays-home-chip-count' });
+        chip.addEventListener('click', () => {
+          if (this.taskFilter === filter.key) return;
+          this.taskFilter = filter.key;
+          this.render();
+        });
+      }
+    }
+
+    const filtered = tasks.filter(task => {
+      if (this.taskFilter === 'all') return true;
+      if (this.taskFilter === 'due') return Boolean(task.due);
+      return task.path === this.taskFilter;
+    });
+
+    if (this.taskMode === 'due') {
+      const list = section.createEl('ul', { cls: 'todays-home-list' });
+      for (const task of filtered) {
+        this.renderTaskRow(list, task, today, displayNames, config, { showSourceBadge: true, showSubHeading: true });
+      }
+      return;
+    }
+
+    const groups = groupTasks(filtered, today, displayNames, locale, t);
+    const groupWrap = section.createDiv({ cls: 'todays-home-groups' });
+    for (const group of groups) {
+      const isCollapsed = this.collapsedGroups.has(group.id);
+      const card = groupWrap.createDiv({
+        cls: `todays-home-group is-${group.tone}${isCollapsed ? ' is-collapsed' : ''}`,
+      });
+      const head = card.createDiv({ cls: 'todays-home-group-head' });
+
+      const toggle = head.createEl('button', {
+        type: 'button',
+        cls: 'todays-home-group-toggle',
+        attr: { 'aria-expanded': String(!isCollapsed) },
+      });
+      const chev = toggle.createSpan({ cls: 'todays-home-chevron', attr: { 'aria-hidden': 'true' } });
+      renderIcon(chev, isCollapsed ? 'chevron-right' : 'chevron-down');
+      toggle.createSpan({ text: group.title, cls: 'todays-home-group-title' });
+      toggle.createSpan({ text: String(group.items.length), cls: 'todays-home-count is-small' });
+      toggle.addEventListener('click', () => {
+        if (this.collapsedGroups.has(group.id)) this.collapsedGroups.delete(group.id);
+        else this.collapsedGroups.add(group.id);
+        this.render();
+      });
+
+      if (group.path) {
+        this.createJumpButton(head, {
+          label: t.openNoteBtn,
+          title: t.openPathTitle(group.path, ''),
+          cls: 'is-subtle',
+          onOpen: newLeaf => this.openFileAtLine(group.path, null, newLeaf),
+        });
+      }
+
+      if (isCollapsed) continue;
+
+      const list = card.createEl('ul', { cls: 'todays-home-list' });
+      let prevHeading = null;
+      for (const task of group.items) {
+        const headingText = stripMarkdown(task.heading);
+        if (group.showHeadingLabels && headingText && headingText !== prevHeading) {
+          list.createEl('li', {
+            text: headingText,
+            cls: 'todays-home-subheading',
+          });
+          prevHeading = headingText;
+        }
+        this.renderTaskRow(list, task, today, displayNames, config, {
+          showSourceBadge: group.showSourceBadge,
+          showSubHeading: false,
+        });
+      }
+    }
+  }
+
+  renderTaskRow(list, task, today, displayNames, config, { showSourceBadge, showSubHeading }) {
+    const { t, locale } = config;
+    const src = sourceInfo(task, today, displayNames);
+    const meta = task.due ? deadlineMeta(task.due, today, t) : null;
+    const item = list.createEl('li', {
+      cls: `todays-home-row todays-home-task-row${meta?.tone === 'overdue' ? ' is-tone-overdue' : ''}`,
+    });
+
+    const checkWrap = item.createDiv({ cls: 'todays-home-check-col' });
+    const checkbox = checkWrap.createEl('input', {
+      type: 'checkbox',
+      cls: 'todays-home-checkbox',
+      attr: { 'aria-label': t.completeTaskAria(stripMarkdown(cleanTaskBody(task))) },
+    });
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) this.handleTaskToggle(task, checkbox);
+    });
+
+    const body = item.createDiv({ cls: 'todays-home-body' });
+    if (meta) {
+      const metaRow = body.createDiv({ cls: 'todays-home-meta-row' });
+      metaRow.createSpan({ text: meta.label, cls: `todays-home-badge is-${meta.tone}` });
+      metaRow.createSpan({ text: formatShortDate(task.due, today, locale), cls: 'todays-home-meta-date' });
+    }
+    const textEl = body.createDiv({ cls: 'todays-home-text' });
+    renderRichText(textEl, cleanTaskBody(task));
+
+    const cleanHeading = stripMarkdown(task.heading);
+    if (showSubHeading && cleanHeading) {
+      body.createDiv({ text: cleanHeading, cls: 'todays-home-inline-heading' });
+    }
+
+    const endCol = item.createDiv({ cls: 'todays-home-row-end' });
+    const headingSuffix = cleanHeading ? ` › ${cleanHeading}` : '';
+    this.createJumpButton(endCol, {
+      label: showSourceBadge ? src.shortLabel : t.openCompactBtn,
+      title: t.openLineTitle(task.path, headingSuffix, task.line + 1),
+      cls: showSourceBadge ? '' : 'is-compact',
+      onOpen: newLeaf => this.openEntry(task, newLeaf),
+    });
+  }
+
+  renderMemosSection(memos, config) {
+    const { t } = config;
+    const section = this.createSection('memos', {
+      title: t.sectionMemos,
+      icon: 'sticky-note',
+      count: memos.length,
+      rightBuilder: right => {
+        this.createJumpButton(right, {
+          label: t.openMemoBtn,
+          title: t.openMemoTitle,
+          cls: 'is-subtle',
+          onOpen: newLeaf => this.openStorageSection(config.memoHeading, newLeaf),
+        });
+      },
+    });
+
+    if (!memos.length) {
+      section.createEl('p', { text: t.emptyMemos, cls: 'todays-home-empty' });
+      return;
+    }
+
+    const list = section.createEl('ul', { cls: 'todays-home-list todays-home-memo-list' });
+    for (const memo of memos) {
+      const item = list.createEl('li', {
+        cls: `todays-home-row todays-home-memo-row${memo.indent ? ` is-indent-${memo.indent}` : ''}`,
+      });
+      item.createSpan({ text: '•', cls: 'todays-home-memo-dot', attr: { 'aria-hidden': 'true' } });
+      const textEl = item.createDiv({ cls: 'todays-home-text' });
+      renderRichText(textEl, memo.text);
+    }
+  }
+}
+
+class TodaysHomeSettingTab extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    const { containerEl } = this;
+    containerEl.empty();
+
+    const { t, locale } = this.plugin.getRuntimeConfig();
+    const { settings } = this.plugin;
+
+    new Setting(containerEl).setName(t.settingsQuickSetup).setHeading();
+
+    new Setting(containerEl)
+      .setName(t.settingsLanguageName)
+      .setDesc(t.settingsLanguageDesc)
+      .addDropdown(dropdown => dropdown
+        .addOption('auto', t.settingsLanguageAuto)
+        .addOption('en', t.settingsLanguageEn)
+        .addOption('zh', t.settingsLanguageZh)
+        .addOption('de', t.settingsLanguageDe)
+        .addOption('ru', t.settingsLanguageRu)
+        .addOption('ja', t.settingsLanguageJa)
+        .setValue(settings.language)
+        .onChange(async value => {
+          settings.language = value;
+          await this.plugin.saveSettings();
+          this.display();
+        }));
+
+    let selectedPreset = SUPPORTED_LOCALES.includes(locale) ? locale : 'en';
+    new Setting(containerEl)
+      .setName(t.settingsPresetName)
+      .setDesc(t.settingsPresetDesc)
+      .addDropdown(dropdown => {
+        for (const code of SUPPORTED_LOCALES) {
+          dropdown.addOption(code, t.settingsPresetLabels[code]);
+        }
+        dropdown
+          .setValue(selectedPreset)
+          .onChange(value => {
+            selectedPreset = value;
+          });
+      })
+      .addButton(btn => btn
+        .setButtonText(t.settingsPresetApplyBtn)
+        .onClick(async () => {
+          const preset = PRESETS[selectedPreset] ?? PRESETS.en;
+          Object.assign(settings, preset);
+          await this.plugin.saveSettings();
+          new Notice(t.settingsPresetApplied(t.settingsPresetLabels[selectedPreset]));
+          this.display();
+        }));
+
+    new Setting(containerEl).setName(t.settingsGeneralHeading).setHeading();
+
+    new Setting(containerEl)
+      .setName(t.settingsHomePathName)
+      .setDesc(t.settingsHomePathDesc)
+      .addText(text => text
+        .setPlaceholder("Today's Home.md")
+        .setValue(settings.homeNotePath)
+        .onChange(async value => {
+          settings.homeNotePath = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName(t.settingsStoragePathName)
+      .setDesc(t.settingsStoragePathDesc)
+      .addText(text => text
+        .setPlaceholder("Today's Home Inbox.md")
+        .setValue(settings.storageNotePath)
+        .onChange(async value => {
+          settings.storageNotePath = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName(t.settingsScheduleHeadingName)
+      .setDesc(t.settingsScheduleHeadingDesc)
+      .addText(text => text
+        .setPlaceholder('Schedule')
+        .setValue(settings.scheduleHeading)
+        .onChange(async value => {
+          settings.scheduleHeading = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName(t.settingsMemoHeadingName)
+      .setDesc(t.settingsMemoHeadingDesc)
+      .addText(text => text
+        .setPlaceholder('Notes')
+        .setValue(settings.memoHeading)
+        .onChange(async value => {
+          settings.memoHeading = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName(t.settingsTaskHeadingName)
+      .setDesc(t.settingsTaskHeadingDesc)
+      .addText(text => text
+        .setPlaceholder('Tasks')
+        .setValue(settings.taskHeading)
+        .onChange(async value => {
+          settings.taskHeading = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl).setName(t.settingsTasksHeading).setHeading();
+
+    new Setting(containerEl)
+      .setName(t.settingsTaskScopeName)
+      .setDesc(t.settingsTaskScopeDesc)
+      .addDropdown(dropdown => dropdown
+        .addOption('vault', t.settingsTaskScopeVault)
+        .addOption('folders', t.settingsTaskScopeFolders)
+        .setValue(settings.taskScope)
+        .onChange(async value => {
+          settings.taskScope = value;
+          await this.plugin.saveSettings();
+          this.display();
+        }));
+
+    if (settings.taskScope === 'folders') {
+      new Setting(containerEl)
+        .setName(t.settingsTaskFoldersName)
+        .setDesc(t.settingsTaskFoldersDesc)
+        .addTextArea(text => {
+          text
+            .setPlaceholder('Projects\nAreas')
+            .setValue(settings.taskFolders)
+            .onChange(async value => {
+              settings.taskFolders = value;
+              await this.plugin.saveSettings();
+            });
+          text.inputEl.rows = 3;
+          text.inputEl.addClass('todays-home-setting-textarea');
+        });
+    }
+
+    new Setting(containerEl)
+      .setName(t.settingsExcludedFoldersName)
+      .setDesc(t.settingsExcludedFoldersDesc)
+      .addTextArea(text => {
+        text
+          .setPlaceholder('Templates\nArchive')
+          .setValue(settings.excludedFolders)
+          .onChange(async value => {
+            settings.excludedFolders = value;
+            await this.plugin.saveSettings();
+          });
+        text.inputEl.rows = 2;
+        text.inputEl.addClass('todays-home-setting-textarea');
+      });
+
+    new Setting(containerEl)
+      .setName(t.settingsDeadlineDaysName)
+      .setDesc(t.settingsDeadlineDaysDesc)
+      .addText(text => text
+        .setPlaceholder('7')
+        .setValue(String(settings.deadlineWindowDays))
+        .onChange(async value => {
+          const parsed = Number.parseInt(value, 10);
+          if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 90) {
+            settings.deadlineWindowDays = parsed;
+            await this.plugin.saveSettings();
+          }
+        }));
+
+    new Setting(containerEl)
+      .setName(t.settingsDeadlineKeywordsName)
+      .setDesc(t.settingsDeadlineKeywordsDesc)
+      .addTextArea(text => {
+        text
+          .setPlaceholder('deadline, due, submit by')
+          .setValue(settings.deadlineKeywords)
+          .onChange(async value => {
+            settings.deadlineKeywords = value;
+            await this.plugin.saveSettings();
+          });
+        text.inputEl.rows = 2;
+        text.inputEl.addClass('todays-home-setting-textarea');
+      });
+
+    new Setting(containerEl)
+      .setName(t.settingsExcludeCommentName)
+      .setDesc(t.settingsExcludeCommentDesc)
+      .addText(text => text
+        .setPlaceholder('<!-- todays-home-ignore -->')
+        .setValue(settings.excludeComment)
+        .onChange(async value => {
+          settings.excludeComment = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl).setName(t.settingsDisplayHeading).setHeading();
+
+    new Setting(containerEl)
+      .setName(t.settingsFooterHintName)
+      .setDesc(t.settingsFooterHintDesc)
+      .addToggle(toggle => toggle
+        .setValue(settings.showFooterHint)
+        .onChange(async value => {
+          settings.showFooterHint = value;
+          await this.plugin.saveSettings();
+        }));
+
+    const fundingUrl = this.plugin.getPrimaryFundingUrl();
+    if (fundingUrl) {
+      new Setting(containerEl).setName(t.settingsSupportHeading).setHeading();
+      new Setting(containerEl)
+        .setName(t.settingsSupportName)
+        .setDesc(t.settingsSupportDesc)
+        .addButton(btn => btn
+          .setButtonText(t.settingsSupportBtn)
+          .onClick(() => {
+            window.open(fundingUrl, '_blank', 'noopener,noreferrer');
+          }));
+    }
+  }
+}
+
+class TodaysHomePlugin extends Plugin {
+  constructor(app, manifest) {
+    super(app, manifest);
+    this.settings = { ...DEFAULT_SETTINGS };
+    this.views = new Set();
+  }
+
+  async onload() {
+    await this.loadSettings();
+
+    const { t } = this.getRuntimeConfig();
+    this.registerMarkdownCodeBlockProcessor(CODE_BLOCK_LANG, (_source, element, context) => {
+      context.addChild(new TodaysHomeView(element, this, context.sourcePath));
+    });
+
+    this.addRibbonIcon('house', t.ribbonTitle, () => this.openHome());
+    this.addCommand({ id: 'open', name: t.cmdOpen, callback: () => this.openHome() });
+    this.addCommand({ id: 'capture-event', name: t.cmdAddEvent, callback: () => this.openCapture('event') });
+    this.addCommand({ id: 'capture-memo', name: t.cmdAddMemo, callback: () => this.openCapture('memo') });
+    this.addCommand({ id: 'capture-task', name: t.cmdAddTask, callback: () => this.openCapture('task') });
+    this.addSettingTab(new TodaysHomeSettingTab(this.app, this));
+  }
+
+  onunload() {
+    this.views.clear();
+  }
+
+  registerView(view) {
+    this.views.add(view);
+  }
+
+  unregisterView(view) {
+    this.views.delete(view);
+  }
+
+  async loadSettings() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  }
+
+  async saveSettings() {
+    await this.saveData(this.settings);
+    this.refreshAllViews();
+  }
+
+  refreshAllViews() {
+    for (const view of this.views) {
+      view.refresh(true);
+    }
+  }
+
+  getRuntimeConfig() {
+    const locale = resolveLocale(this.settings.language);
+    return buildRuntimeConfig(this.settings, locale);
+  }
+
+  getPrimaryFundingUrl() {
+    const funding = this.manifest?.fundingUrl;
+    if (typeof funding === 'string' && funding.trim()) return funding.trim();
+    if (funding && typeof funding === 'object') {
+      const first = Object.values(funding).find(value => typeof value === 'string' && value.trim());
+      return first ? first.trim() : '';
+    }
+    return '';
+  }
+
+  openSettings() {
+    if (this.app.setting?.open) {
+      this.app.setting.open();
+      this.app.setting.openTabById?.(this.manifest.id);
+    }
+  }
+
+  openCapture(kind) {
+    new CaptureModal(this.app, this, kind).open();
+  }
+
+  async ensureParentFolders(filePath) {
+    const { vault } = this.app;
+    const segments = normalizePath(filePath).split('/').slice(0, -1);
+    let current = '';
+    for (const segment of segments) {
+      current = current ? `${current}/${segment}` : segment;
+      if (vault.getFolderByPath(current)) continue;
+      try {
+        await vault.createFolder(current);
+      } catch (error) {
+        if (!vault.getFolderByPath(current)) throw error;
+      }
+    }
+  }
+
+  findFileCaseInsensitive(targetPath) {
+    const normalized = normalizePath(targetPath);
+    const direct = this.app.vault.getFileByPath(normalized);
+    if (direct instanceof TFile) return direct;
+    return this.app.vault.getMarkdownFiles().find(
+      file => file.path.toLowerCase() === normalized.toLowerCase(),
+    ) ?? null;
+  }
+
+  async openHome(newLeaf = false) {
+    const config = this.getRuntimeConfig();
+    const homePath = config.homeNotePath;
+    try {
+      let file = this.findFileCaseInsensitive(homePath);
+      if (!file) {
+        await this.ensureParentFolders(homePath);
+        file = await this.app.vault.create(homePath, `\`\`\`${CODE_BLOCK_LANG}\n\`\`\`\n`);
+      }
+      await this.app.workspace.getLeaf(newLeaf).setViewState({
+        type: 'markdown',
+        state: { file: file.path, mode: 'preview' },
+        active: true,
+      });
+    } catch (error) {
+      console.error("Today's Home: failed to open home note", error);
+      new Notice(config.t.noticeHomeOpenFailed);
+    }
+  }
+
+  async findOrCreateStorageNote(initialContent = '') {
+    const config = this.getRuntimeConfig();
+    const existing = this.findFileCaseInsensitive(config.storageNotePath);
+    if (existing) return { file: existing, created: false };
+
+    await this.ensureParentFolders(config.storageNotePath);
+    try {
+      return { file: await this.app.vault.create(config.storageNotePath, initialContent), created: true };
+    } catch (error) {
+      const file = this.findFileCaseInsensitive(config.storageNotePath);
+      if (!(file instanceof TFile)) throw error;
+      return { file, created: false };
+    }
+  }
+
+  findOpenSourceView(path) {
+    return this.app.workspace.getLeavesOfType('markdown')
+      .map(leaf => leaf.view)
+      .find(view => view instanceof MarkdownView && view.file?.path === path && view.getMode() === 'source');
+  }
+
+  async openStorageNote(newLeaf = false, day = todayLocal(), sectionName = null) {
+    const config = this.getRuntimeConfig();
+    try {
+      const initial = [
+        `## ${day}`,
+        '',
+        `### ${config.scheduleHeading}`,
+        '',
+        `### ${config.memoHeading}`,
+        '',
+        `### ${config.taskHeading}`,
+        '',
+      ].join('\n');
+      const { file } = await this.findOrCreateStorageNote(initial);
+      let line = null;
+      const note = readNote(file.path, await this.app.vault.cachedRead(file), config);
+      const dayInfo = note.daySections[day];
+      if (dayInfo) {
+        const key = sectionName ? sectionName.trim().toLowerCase() : '';
+        line = (key && Number.isInteger(dayInfo.sections[key])) ? dayInfo.sections[key] : dayInfo.line;
+      }
+      const opts = Number.isInteger(line) ? { active: true, eState: { line } } : { active: true };
+      await this.app.workspace.getLeaf(newLeaf).openFile(file, opts);
+    } catch (error) {
+      console.error("Today's Home: failed to open storage note", error);
+      new Notice(config.t.noticeStorageOpenFailed);
+    }
+  }
+
+  async writeStorageEntry(day, heading, entry) {
+    const config = this.getRuntimeConfig();
+    const initial = withStorageCapture('', day, heading, entry, config);
+    const { file, created } = await this.findOrCreateStorageNote(initial);
+    if (created) {
+      this.refreshAllViews();
+      return;
+    }
+
+    const view = this.findOpenSourceView(file.path);
+    if (view) {
+      const { editor } = view;
+      const edit = captureToStorageEdit(editor.getValue(), day, heading, entry, config);
+      editor.replaceRange(edit.text, editor.offsetToPos(edit.start), editor.offsetToPos(edit.end));
+      this.refreshAllViews();
+      return;
+    }
+    await this.app.vault.process(file, content => withStorageCapture(content, day, heading, entry, config));
+    this.refreshAllViews();
+  }
+
+  async captureEvent({ day, text, time, isDeadline }) {
+    const config = this.getRuntimeConfig();
+    const { t } = config;
+    const prefix = time ? time : t.allDay;
+    const hasDeadlineKw = Boolean(config.deadlineRegex && config.deadlineRegex.test(text));
+    const suffix = isDeadline && !hasDeadlineKw ? ` (${t.deadlineTagText})` : '';
+    const entry = `- ${prefix} ${text}${suffix}`;
+    await this.writeStorageEntry(day, config.scheduleHeading, entry);
+  }
+
+  async capture(kind, text, due) {
+    const config = this.getRuntimeConfig();
+    const isMemo = kind === 'memo';
+    const heading = isMemo ? config.memoHeading : config.taskHeading;
+    const entry = isMemo ? `- ${text}` : `- [ ] ${text}${due ? ` 📅 ${due}` : ''}`;
+    await this.writeStorageEntry(todayLocal(), heading, entry);
+  }
+
+  async toggleTask(entry, completed) {
+    try {
+      const file = this.app.vault.getFileByPath(entry.path);
+      if (!(file instanceof TFile)) return false;
+
+      const view = this.findOpenSourceView(file.path);
+      if (view) {
+        const { editor } = view;
+        const edit = taskToggleEdit(editor.getValue(), entry, completed);
+        if (!edit) return false;
+        editor.replaceRange(edit.text, editor.offsetToPos(edit.start), editor.offsetToPos(edit.end));
+        entry.line = edit.line;
+        return true;
+      }
+
+      let updated = false;
+      await this.app.vault.process(file, content => {
+        const edit = taskToggleEdit(content, entry, completed);
+        if (!edit) return content;
+        updated = true;
+        entry.line = edit.line;
+        return content.slice(0, edit.start) + edit.text + content.slice(edit.end);
+      });
+      return updated;
+    } catch (error) {
+      console.error("Today's Home: failed to toggle task", error);
+      return false;
+    }
+  }
+}
+
+module.exports = TodaysHomePlugin;

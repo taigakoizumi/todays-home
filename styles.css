@@ -1,0 +1,957 @@
+/* Today's Home — Obsidian theme variable based styles (light/dark, desktop/mobile) */
+
+.todays-home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: 4px 12px;
+  color: var(--text-normal);
+  font-size: var(--font-text-size, 15px);
+}
+
+.todays-home button {
+  touch-action: manipulation;
+}
+
+/* ── Header ───────────────────────────────────────── */
+
+.todays-home-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.todays-home-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.todays-home-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.todays-home-date {
+  font-size: 1.38em;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home-subtitle {
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.todays-home-utils {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+
+.todays-home button.todays-home-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  font-size: 0.86em;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.todays-home button.todays-home-ghost-btn,
+.todays-home button.todays-home-icon-btn {
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-muted);
+  min-height: 30px;
+  height: auto;
+  font-size: 0.8em;
+  padding: 4px 10px;
+}
+
+.todays-home button.todays-home-icon-btn {
+  padding: 4px 8px;
+}
+
+.todays-home button.todays-home-ghost-btn:hover,
+.todays-home button.todays-home-icon-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todays-home-btn-icon,
+.todays-home-section-icon,
+.todays-home-jump-icon,
+.todays-home-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.todays-home-btn-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.todays-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Summary Stat Pills ───────────────────────────── */
+
+.todays-home-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.todays-home button.todays-home-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: 0.8em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.todays-home button.todays-home-stat:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover, var(--background-modifier-border));
+}
+
+.todays-home-stat-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.todays-home-stat-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home button.todays-home-stat.is-accent {
+  border-color: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.38);
+}
+
+.todays-home button.todays-home-stat.is-accent .todays-home-stat-value {
+  color: var(--text-accent);
+}
+
+.todays-home button.todays-home-stat.is-warn {
+  background: rgba(var(--color-orange-rgb, 236, 117, 0), 0.12);
+  border-color: rgba(var(--color-orange-rgb, 236, 117, 0), 0.35);
+}
+
+.todays-home button.todays-home-stat.is-warn .todays-home-stat-value,
+.todays-home button.todays-home-stat.is-warn .todays-home-stat-label {
+  color: var(--color-orange, #d97706);
+}
+
+.todays-home button.todays-home-stat.is-danger {
+  background: rgba(var(--color-red-rgb, 233, 49, 71), 0.12);
+  border-color: rgba(var(--color-red-rgb, 233, 49, 71), 0.38);
+}
+
+.todays-home button.todays-home-stat.is-danger .todays-home-stat-value,
+.todays-home button.todays-home-stat.is-danger .todays-home-stat-label {
+  color: var(--color-red, #dc2626);
+}
+
+.todays-home button.todays-home-stat.is-muted {
+  opacity: 0.7;
+}
+
+/* ── Section Cards ────────────────────────────────── */
+
+.todays-home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  scroll-margin-top: 16px;
+}
+
+.todays-home-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.todays-home-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.todays-home-section-icon {
+  color: var(--text-accent);
+}
+
+.todays-home-section-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.todays-home .todays-home-section-title h2 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 1.02em;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-normal);
+}
+
+.todays-home-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: 0.74em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home-count.is-small {
+  min-width: 18px;
+  height: 18px;
+  font-size: 0.72em;
+}
+
+.todays-home-section-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todays-home .todays-home-empty,
+.todays-home .todays-home-status {
+  margin: 2px 0;
+  color: var(--text-muted);
+  font-size: 0.88em;
+}
+
+/* ── Lists & Rows (non-clickable text, selectable) ── */
+
+.todays-home ul.todays-home-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.todays-home li.todays-home-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0;
+  padding: 9px 6px;
+  border-top: 1px solid var(--background-modifier-border);
+  list-style: none;
+}
+
+.todays-home li.todays-home-row:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.todays-home li.todays-home-row:last-child {
+  padding-bottom: 2px;
+}
+
+.todays-home-body,
+.todays-home-deadline-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.todays-home-text {
+  color: var(--text-normal);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.todays-home-text strong {
+  font-weight: 700;
+  color: var(--text-normal);
+}
+
+.todays-home-ref {
+  display: inline;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 0.94em;
+  border: 1px solid var(--background-modifier-border);
+}
+
+.todays-home-text code.todays-home-code {
+  font-size: 0.86em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+}
+
+.todays-home-row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: 4px;
+  padding-top: 1px;
+}
+
+/* ── Dedicated Jump Button ────────────────────────── */
+
+.todays-home button.todays-home-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: auto;
+  min-height: 26px;
+  max-width: 150px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.74em;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.todays-home button.todays-home-jump:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-accent);
+  border-color: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.45);
+}
+
+.todays-home button.todays-home-jump:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+
+.todays-home button.todays-home-jump.is-subtle {
+  background: transparent;
+}
+
+.todays-home button.todays-home-jump.is-compact {
+  padding: 3px 7px;
+}
+
+.todays-home-jump-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todays-home-jump-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Schedule Timeline ────────────────────────────── */
+
+.todays-home li.todays-home-schedule-row {
+  align-items: center;
+  padding-block: 8px;
+  border-radius: 6px;
+}
+
+.todays-home li.todays-home-schedule-row.is-current {
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.09);
+  box-shadow: inset 3px 0 0 var(--interactive-accent);
+  padding-inline: 10px 8px;
+}
+
+.todays-home li.todays-home-schedule-row.is-past .todays-home-text,
+.todays-home li.todays-home-schedule-row.is-past .todays-home-time-pill {
+  opacity: 0.56;
+}
+
+.todays-home-time-col {
+  flex: 0 0 106px;
+  display: flex;
+  align-items: center;
+}
+
+.todays-home-time-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--font-monospace);
+  font-size: 0.77em;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-normal);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  white-space: nowrap;
+}
+
+.todays-home-time-pill.is-allday {
+  font-family: var(--font-interface);
+  color: var(--text-accent);
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.1);
+  border-color: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.25);
+}
+
+.todays-home-time-pill.is-none {
+  font-family: var(--font-interface);
+  color: var(--text-muted);
+}
+
+/* ── Badges & Meta ────────────────────────────────── */
+
+.todays-home-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.76em;
+  line-height: 1.25;
+}
+
+.todays-home-meta-date {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home-meta-time {
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home-kind-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 0.92em;
+}
+
+.todays-home-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home-meta-row .todays-home-badge {
+  font-size: 0.95em;
+}
+
+.todays-home-badge.is-overdue {
+  color: var(--color-red, #dc2626);
+  background: rgba(var(--color-red-rgb, 233, 49, 71), 0.14);
+}
+
+.todays-home-badge.is-today {
+  color: var(--color-red, #dc2626);
+  background: rgba(var(--color-red-rgb, 233, 49, 71), 0.13);
+}
+
+.todays-home-badge.is-soon {
+  color: var(--color-orange, #d97706);
+  background: rgba(var(--color-orange-rgb, 236, 117, 0), 0.14);
+}
+
+.todays-home-badge.is-upcoming {
+  color: var(--text-accent);
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.12);
+}
+
+.todays-home-badge.is-later {
+  color: var(--text-muted);
+  background: var(--background-secondary);
+}
+
+.todays-home-badge.is-current {
+  color: var(--text-accent);
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.16);
+}
+
+.todays-home li.todays-home-deadline-row.is-tone-today {
+  box-shadow: inset 3px 0 0 var(--color-red, #dc2626);
+  padding-left: 10px;
+}
+
+.todays-home li.todays-home-deadline-row.is-tone-soon {
+  box-shadow: inset 3px 0 0 var(--color-orange, #d97706);
+  padding-left: 10px;
+}
+
+.todays-home li.todays-home-task-row.is-tone-overdue {
+  box-shadow: inset 3px 0 0 var(--color-red, #dc2626);
+  padding-left: 10px;
+}
+
+/* ── Checkbox ─────────────────────────────────────── */
+
+.todays-home-check-col {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding-top: 3px;
+}
+
+.todays-home input[type="checkbox"].todays-home-checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  margin-inline-end: 0;
+  top: 0;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ── Task Mode Segment & Filter Chips ─────────────── */
+
+.todays-home-segment {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  gap: 2px;
+}
+
+.todays-home button.todays-home-segment-btn {
+  height: auto;
+  min-height: 24px;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.76em;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.todays-home button.todays-home-segment-btn.is-active {
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.todays-home-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 112px;
+  overflow-y: auto;
+}
+
+.todays-home button.todays-home-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: auto;
+  min-height: 27px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.78em;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.todays-home button.todays-home-chip:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todays-home button.todays-home-chip.is-active {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.todays-home-chip-count {
+  opacity: 0.8;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Task Groups ──────────────────────────────────── */
+
+.todays-home-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.todays-home-group {
+  border-radius: 10px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary-alt, var(--background-secondary));
+  overflow: hidden;
+}
+
+.todays-home-group.is-overdue {
+  border-color: rgba(var(--color-red-rgb, 233, 49, 71), 0.35);
+}
+
+.todays-home-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--background-secondary);
+}
+
+.todays-home-group:not(.is-collapsed) .todays-home-group-head {
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.todays-home button.todays-home-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: 0.88em;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.todays-home button.todays-home-group-toggle:hover {
+  background: var(--background-modifier-hover);
+}
+
+.todays-home-group.is-overdue .todays-home-group-title {
+  color: var(--color-red, #dc2626);
+}
+
+.todays-home-group-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todays-home-chevron svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted);
+}
+
+.todays-home-group ul.todays-home-list {
+  background: var(--background-primary);
+  padding: 2px 8px;
+}
+
+.todays-home li.todays-home-subheading {
+  list-style: none;
+  margin: 8px 4px 2px;
+  padding: 0;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.todays-home li.todays-home-subheading:first-child {
+  margin-top: 6px;
+}
+
+.todays-home li.todays-home-subheading + li.todays-home-row {
+  border-top: none;
+  padding-top: 5px;
+}
+
+.todays-home-inline-heading {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ── Today's Notes ────────────────────────────────── */
+
+.todays-home li.todays-home-memo-row {
+  gap: 8px;
+  padding-block: 7px;
+}
+
+.todays-home li.todays-home-memo-row.is-indent-1 {
+  padding-left: 22px;
+}
+
+.todays-home li.todays-home-memo-row.is-indent-2 {
+  padding-left: 38px;
+}
+
+.todays-home-memo-dot {
+  color: var(--text-faint);
+  font-weight: 700;
+  line-height: 1.55;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* ── Warning, Error & Footer ──────────────────────── */
+
+.todays-home .todays-home-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(var(--color-orange-rgb, 236, 117, 0), 0.12);
+  color: var(--color-orange, #d97706);
+  font-size: 0.84em;
+}
+
+.todays-home-error {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.todays-home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  color: var(--text-faint);
+  font-size: 0.76em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Undo Toast in Notice ─────────────────────────── */
+
+.todays-home-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.todays-home-toast button.todays-home-toast-undo {
+  flex-shrink: 0;
+  height: auto;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Capture Modal ────────────────────────────────── */
+
+.todays-home-capture label {
+  display: block;
+  margin-block: var(--size-4-2);
+  font-weight: 550;
+}
+
+.todays-home-capture label.todays-home-check-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.todays-home-capture label.todays-home-check-option input[type="checkbox"] {
+  margin: 0;
+}
+
+.todays-home-capture input[type="text"],
+.todays-home-capture input[type="date"] {
+  display: block;
+  width: 100%;
+  margin-block-start: 6px;
+}
+
+.todays-home-date-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px var(--size-4-2);
+}
+
+.todays-home-capture button.todays-home-preset-btn {
+  height: auto;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.8em;
+  cursor: pointer;
+}
+
+.todays-home-capture button.todays-home-preset-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todays-home-capture .modal-button-container {
+  margin-block-start: var(--size-4-4);
+}
+
+/* ── Settings Tab Helpers ─────────────────────────── */
+
+.todays-home-setting-textarea {
+  min-width: 240px;
+  font-family: var(--font-monospace);
+  font-size: 0.85em;
+}
+
+/* ── Mobile / Narrow Width ────────────────────────── */
+
+@media (max-width: 600px) {
+  .todays-home {
+    gap: 12px;
+  }
+
+  .todays-home-header {
+    padding: 13px 14px;
+    border-radius: 12px;
+  }
+
+  .todays-home-date {
+    font-size: 1.24em;
+  }
+
+  .todays-home-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .todays-home-actions button.todays-home-action-btn:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .todays-home-section {
+    padding: 12px 12px;
+  }
+
+  .todays-home li.todays-home-schedule-row {
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .todays-home-time-col {
+    flex: 0 0 94px;
+    padding-top: 2px;
+  }
+
+  .todays-home-time-pill {
+    font-size: 0.72em;
+    padding: 2px 5px;
+  }
+
+  .todays-home button.todays-home-jump {
+    min-height: 30px;
+    padding: 4px 8px;
+    max-width: 112px;
+  }
+
+  .todays-home input[type="checkbox"].todays-home-checkbox {
+    width: 20px;
+    height: 20px;
+  }
+
+  .todays-home-group ul.todays-home-list {
+    padding: 2px 4px;
+  }
+}

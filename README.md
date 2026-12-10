@@ -1,26 +1,29 @@
 # Todays Home
 
-Display **today's schedule**, **upcoming deadlines**, **open tasks**, and **today's notes** in one clean, mobile-friendly dashboard — completely **standalone**, with **no Daily Notes or other plugins required**.
+Display your **daily schedule**, **upcoming deadlines**, **open tasks**, and **quick notes** in one clean, mobile-friendly dashboard — completely **standalone**, with **no Daily Notes or other plugins required**.
 
 Built for both **desktop and mobile** (light & dark themes), with built-in UI support for **5 languages**: **English**, **Simplified Chinese (简体中文)**, **German (Deutsch)**, **Russian (Русский)**, and **Japanese (日本語)**.
 
-![Todays Home dashboard](docs/screenshot.jpg)
+![Todays Home dashboard](docs/screenshot.png)
 
 ---
 
 ## Features
 
 - **Zero dependencies (completely standalone)**: Works out of the box in any vault — no Daily Notes plugin, Periodic Notes, Dataview, or special folder structure required.
-- **Today's schedule**: Add events directly from the dashboard (time ranges like `09:00-10:30`, start times like `14:00`, all-day entries, and optional deadline flags). Highlights in-progress time ranges and dims finished ones.
+- **Date navigation**: Step smoothly between previous and next days (`‹` / `›`) with a one-tap **Today** button to return. Schedule and notes reflect the selected date (and quick capture targets that date), while deadlines and open tasks stay anchored to today.
+- **Smart daily schedule**: Add events directly from the dashboard with an explicit **All day** toggle, time ranges (`09:00-10:30`, including overnight ranges like `23:00-01:00`), start times (`14:00`), and optional deadline flags. Automatically sorts all-day events first followed by chronological time order (configurable), highlights **Now** or **Next**, and dims finished events.
 - **Upcoming deadlines**: Combines deadline-flagged schedule events and tasks due within the configured window (default: 7 days), sorted chronologically with urgency badges (`Today`, `Tomorrow`, `In 3d`).
-- **Open tasks**: Scans open checkboxes (`- [ ] ...`) across your entire vault (or specified folders).
-  - Switch between **By note** (grouped & collapsible: `Overdue` → `With due date` → per-note) and **By due date**.
-  - One-tap filter chips (`All`, `With due date`, and individual notes).
-  - Direct checkbox completion that updates `- [ ]` to `- [x]` in the source note, with a 6-second **Undo** toast.
-- **Today's notes**: Capture and review quick notes for today right on your dashboard (up to 2 indent levels).
+- **Open tasks with instant search & filters**: Scans open checkboxes (`- [ ] ...`) across your entire vault (or specified folders).
+  - Live multi-term search across task text, note name, heading, and due date (with a quick clear button).
+  - One-tap filter chips (`All`, `Overdue`, `Due today`, `With due date`, and individual notes), plus clicking the header `Overdue` stat pill jumps straight to overdue items.
+  - Switch between **By note** (grouped & collapsible: `Overdue` → `With due date` → per-note) and **By due date** — both layout mode and collapsed groups are remembered across sessions.
+  - Direct checkbox completion that updates `- [ ]` to `- [x]` in the source note (with a 6-second **Undo** toast and external-edit conflict guard) and displays a **Done** pill count for the viewed date in your inbox note.
+- **Quick notes**: Capture and review dated notes right on your dashboard (up to 2 indent levels).
+- **Live open-editor sync**: Reads directly from open Markdown source/Live Preview editors so dashboard captures and edits appear immediately without waiting for delayed disk writes.
 - **Accidental-tap prevention**: Item text is **non-clickable** so you can scroll, select, and copy text freely on mobile and desktop. Dedicated `↗` buttons open the exact source line (`Cmd/Ctrl + click` or middle-click for a new tab).
 - **Plain Markdown storage**: Events, notes, and quick tasks added from the dashboard are stored in a single plain Markdown note (`Todays Home Inbox.md` by default, created automatically) organized by date headings (`## YYYY-MM-DD`).
-- **Customizable & multilingual**: Automatic or manual UI switching across **English, Simplified Chinese, German, Russian, and Japanese**, plus one-click starter presets.
+- **Customizable & multilingual**: Automatic (via Obsidian's `getLanguage()` API) or manual UI switching across **English, Simplified Chinese, German, Russian, and Japanese**, plus one-click starter presets.
 
 ---
 
@@ -44,18 +47,19 @@ Built for both **desktop and mobile** (light & dark themes), with built-in UI su
 All entries added from the dashboard are stored as standard Markdown in your configured storage note (default: `Todays Home Inbox.md`), with newest dates at the top:
 
 ```markdown
-## 2026-12-08
+## 2026-12-10
 
 ### Schedule
-- All day Launch review
-- 09:00-10:30 Team standup
-- 14:00 Submit report (deadline)
+- All day Release prep
+- 09:30-10:30 Design sync
+- 13:00-13:45 Sprint review
+- 14:00 Submit release notes (deadline)
 
 ### Notes
 - Follow up on design feedback
 
 ### Tasks
-- [ ] Prepare slides 📅 2026-12-10
+- [ ] Prepare slides 📅 2026-12-11
 ```
 
 You can also edit this note directly in Markdown anytime, and open tasks from any other note in your vault are aggregated automatically.
@@ -89,6 +93,7 @@ Place the ignore comment directly under a heading to exclude checklists under th
 | `Todays Home: Add event` | Add a timed, all-day, or deadline event for any date |
 | `Todays Home: Add note` | Add a quick note under today's section |
 | `Todays Home: Add task` | Add a task (with optional due date) under today's section |
+| `Todays Home: Open inbox note` | Open (or create) the storage note directly at today's section |
 
 ---
 
@@ -98,6 +103,17 @@ Place the ignore comment directly under a heading to exclude checklists under th
 - **Language presets**: One-click starter templates for all 5 supported languages
 - **Dashboard & storage**: Home note path, storage note path, and heading names (`Schedule`, `Notes`, `Tasks`)
 - **Tasks & deadlines**: Scan entire vault or specified folders, excluded folders, deadline window (1–90 days), schedule deadline keywords, section ignore comment
+- **Display**: Sort schedule by time, show/hide footer hint
+
+---
+
+## What's new in 1.1.0
+
+- Added **date navigation** (`‹` / `›` and **Today** return button) so you can browse and capture schedule/notes for any date while keeping deadlines anchored to today.
+- Added **chronological schedule sorting** (with a toggle in Settings), **Next** indicator for the upcoming event, overnight range support (`23:00-01:00`), and the wired **All day** toggle in the Add event modal.
+- Added **live task search** (multi-term AND filter without dropping focus), **`Overdue` / `Due today` quick chips** (and jumping directly to `Overdue` from the header badge), a **Done** pill showing completed tasks for the viewed date, **persisted view state** (`By note` / `By due date` and collapsed groups), and the **`Open inbox note`** command.
+- Hardened edge cases: immediate live-editor reads for open source notes, ignoring non-Markdown vault events, preserving brackets outside `[due:: YYYY-MM-DD]` and skipping invalid dates, keeping content when leading `---` frontmatter is unclosed, normalizing multi-line pasted input, and falling back to the first configured custom deadline keyword.
+- Updated `docs/screenshot.png` to reflect the `Todays Home` v1.1.0 layout.
 
 ---
 
@@ -113,7 +129,8 @@ Todays Home is free and open source under the MIT License. If it helps your dail
 
 **Todays Home** は、**他のプラグイン（Daily Notes 等）に一切依存せず単体で完結する**、PC・モバイル両対応のダッシュボードプラグインです。
 
-- **今日の予定・締切・未完了タスク・今日のメモ**を1画面に集約し、ダッシュボードから直接「予定を追加」「メモを追加」「タスクを追加」できます。
+- **日付切替・予定・締切・未完了タスク・メモ**を1画面に集約し、ダッシュボードから直接「予定を追加（終日トグル・締切フラグ対応）」「メモを追加」「タスクを追加」できます。
+- 予定は終日優先＋時刻順で自動整列（設定でオフ可能）し、`進行中` / `次` / `締切` バッジを表示します。タスク欄ではリアルタイム検索、`期限切れ` / `今日期限` チップ、表示順・折りたたみ状態の自動保存、完了数の表示に対応しています。
 - 追加した予定・メモ・タスクは1つの標準Markdownノート（デフォルト `Todays Home Inbox.md`、日本語プリセット時は `今日のホーム記録.md`）に日付見出し（`## YYYY-MM-DD`）ごとへ自動保存されます。Vault内の他ノートにある未完了タスク（`- [ ]`）も自動で集計されます。
 - 本文は誤タップ防止のため非リンク設計になっており、右端の `↗` ボタンから元ノートの該当行へ移動できます。
 

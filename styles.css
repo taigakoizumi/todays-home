@@ -1,4 +1,4 @@
-/* Today's Home — Obsidian theme variable based styles (light/dark, desktop/mobile) */
+/* Todays Home — Obsidian theme variable based styles (light/dark, desktop/mobile) */
 
 .todays-home {
   display: flex;
@@ -39,6 +39,13 @@
   min-width: 0;
 }
 
+.todays-home-date-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .todays-home-date {
   font-size: 1.38em;
   font-weight: 700;
@@ -46,6 +53,42 @@
   letter-spacing: -0.01em;
   color: var(--text-normal);
   font-variant-numeric: tabular-nums;
+}
+
+.todays-home-date.is-other-day {
+  color: var(--text-accent);
+}
+
+.todays-home-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.todays-home button.todays-home-nav-btn {
+  min-height: 26px;
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+
+.todays-home button.todays-home-nav-btn .todays-home-btn-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todays-home button.todays-home-today-btn {
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.75em;
+  color: var(--text-accent);
+  border-color: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.38);
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.08);
+}
+
+.todays-home button.todays-home-today-btn:hover {
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.16);
+  color: var(--text-accent);
 }
 
 .todays-home-subtitle {
@@ -189,6 +232,16 @@
 .todays-home button.todays-home-stat.is-danger .todays-home-stat-value,
 .todays-home button.todays-home-stat.is-danger .todays-home-stat-label {
   color: var(--color-red, #dc2626);
+}
+
+.todays-home button.todays-home-stat.is-done {
+  background: rgba(var(--color-green-rgb, 8, 185, 78), 0.11);
+  border-color: rgba(var(--color-green-rgb, 8, 185, 78), 0.34);
+}
+
+.todays-home button.todays-home-stat.is-done .todays-home-stat-value,
+.todays-home button.todays-home-stat.is-done .todays-home-stat-label {
+  color: var(--color-green, #16a34a);
 }
 
 .todays-home button.todays-home-stat.is-muted {
@@ -425,6 +478,12 @@
   padding-inline: 10px 8px;
 }
 
+.todays-home li.todays-home-schedule-row.is-next {
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.045);
+  box-shadow: inset 3px 0 0 rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.45);
+  padding-inline: 10px 8px;
+}
+
 .todays-home li.todays-home-schedule-row.is-past .todays-home-text,
 .todays-home li.todays-home-schedule-row.is-past .todays-home-time-pill {
   opacity: 0.56;
@@ -543,6 +602,12 @@
   background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.16);
 }
 
+.todays-home-badge.is-next {
+  color: var(--text-accent);
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.1);
+  border: 1px solid rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.24);
+}
+
 .todays-home li.todays-home-deadline-row.is-tone-today {
   box-shadow: inset 3px 0 0 var(--color-red, #dc2626);
   padding-left: 10px;
@@ -609,6 +674,118 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
+.todays-home-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.todays-home-search-icon {
+  position: absolute;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.todays-home-search-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todays-home input[type="search"].todays-home-search-input {
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 30px 5px 31px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 0.84em;
+  line-height: 1.3;
+}
+
+.todays-home input[type="search"].todays-home-search-input:focus {
+  border-color: var(--interactive-accent);
+  background: var(--background-primary);
+  outline: none;
+}
+
+.todays-home input[type="search"].todays-home-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.todays-home button.todays-home-search-clear {
+  position: absolute;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.todays-home button.todays-home-search-clear:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todays-home button.todays-home-search-clear.is-hidden {
+  display: none;
+}
+
+.todays-home button.todays-home-search-clear svg {
+  width: 13px;
+  height: 13px;
+}
+
+.todays-home-task-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.todays-home-empty-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  border: 1px dashed var(--background-modifier-border);
+}
+
+.todays-home button.todays-home-reset-btn {
+  height: auto;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: 0.78em;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.todays-home button.todays-home-reset-btn:hover {
+  background: var(--background-modifier-hover);
+}
+
 .todays-home-filters {
   display: flex;
   flex-wrap: wrap;
@@ -638,6 +815,18 @@
 .todays-home button.todays-home-chip:hover {
   background: var(--background-modifier-hover);
   color: var(--text-normal);
+}
+
+.todays-home button.todays-home-chip.is-danger:not(.is-active) {
+  color: var(--color-red, #dc2626);
+  border-color: rgba(var(--color-red-rgb, 233, 49, 71), 0.34);
+  background: rgba(var(--color-red-rgb, 233, 49, 71), 0.08);
+}
+
+.todays-home button.todays-home-chip.is-warn:not(.is-active) {
+  color: var(--color-orange, #d97706);
+  border-color: rgba(var(--color-orange-rgb, 236, 117, 0), 0.34);
+  background: rgba(var(--color-orange-rgb, 236, 117, 0), 0.08);
 }
 
 .todays-home button.todays-home-chip.is-active {
@@ -909,6 +1098,24 @@
 
   .todays-home-date {
     font-size: 1.24em;
+  }
+
+  .todays-home-date-row {
+    gap: 6px;
+  }
+
+  .todays-home button.todays-home-nav-btn,
+  .todays-home button.todays-home-today-btn {
+    min-height: 30px;
+  }
+
+  .todays-home button.todays-home-nav-btn {
+    padding: 3px 7px;
+  }
+
+  .todays-home input[type="search"].todays-home-search-input {
+    min-height: 36px;
+    font-size: 0.9em;
   }
 
   .todays-home-actions {

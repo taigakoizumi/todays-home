@@ -248,6 +248,59 @@
   opacity: 0.7;
 }
 
+/* Daily brief */
+.todays-home .todays-home-brief {
+  border-inline-start: 3px solid var(--interactive-accent);
+}
+
+.todays-home-priority,
+.todays-home-slots {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.todays-home-priority .todays-home-text,
+.todays-home-memo-row .todays-home-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.todays-home-priority .todays-home-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.todays-home-slots {
+  flex-wrap: wrap;
+  font-size: 0.9em;
+  font-weight: 550;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.todays-home-priority + .todays-home-slots {
+  padding-top: 10px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.todays-home .todays-home-slots button.todays-home-action-btn {
+  color: var(--text-accent);
+  font-size: 0.94em;
+}
+
+.todays-home-capture label[hidden] {
+  display: none;
+}
+
+.todays-home-capture select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+
 /* ── Section Cards ────────────────────────────────── */
 
 .todays-home-section {
@@ -1124,8 +1177,11 @@
     gap: 7px;
   }
 
-  .todays-home-actions button.todays-home-action-btn:last-child {
-    grid-column: 1 / -1;
+  .todays-home-actions button.todays-home-action-btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 6px;
+    height: auto;
   }
 
   .todays-home-section {

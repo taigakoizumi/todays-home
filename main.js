@@ -47,6 +47,10 @@ const DEFAULT_SETTINGS = {
   excludeComment: '<!-- todays-home-ignore -->',
   sortScheduleByTime: true,
   showFooterHint: true,
+  showBrief: true,
+  workHours: '09:00-18:00',
+  minGap: 45,
+  buffer: 15,
   savedTaskMode: 'grouped',
   collapsedGroups: [],
 };
@@ -177,6 +181,29 @@ const MESSAGES = {
     filterAll: 'All',
     filterOverdue: 'Overdue',
     filterToday: 'Due today',
+    briefTitle: 'Daily brief',
+    briefPreview: 'Day preview',
+    freeSlots: 'Time to focus',
+    slotAction: 'Plan an event',
+    filterWeek: 'Through Sunday',
+    filterMine: 'Mine',
+    filterWaiting: 'Waiting',
+    filterDelegated: 'Delegated',
+    filterFollow: 'Follow up now',
+    modalStatus: 'Responsibility',
+    modalFollow: 'Follow-up date (optional)',
+    btnDecision: 'Log decision',
+    modalDecision: 'What did you decide?',
+    modalReason: 'Reason',
+    noticeDecision: 'Decision saved in notes.',
+    btnPromote: 'Create task from note',
+    noticeDuplicate: 'This task is already in the inbox.',
+    settingsBrief: 'Show daily brief',
+    settingsBriefDesc: 'Show up to three priorities and three gaps between timed events. A start time alone reserves 30 minutes unless it marks a deadline.',
+    workHours: 'Working hours',
+    workHoursDesc: 'Use a same-day range such as 09:00-18:00.',
+    minGap: 'Minimum gap (minutes)',
+    buffer: 'Buffer around events (minutes)',
     filterDue: 'With due date',
     taskSearchPlaceholder: 'Filter tasks…',
     taskSearchClearTitle: 'Clear search',
@@ -348,6 +375,29 @@ const MESSAGES = {
     filterAll: '全部',
     filterOverdue: '已逾期',
     filterToday: '今天截止',
+    briefTitle: '今日概览',
+    briefPreview: '日程预览',
+    freeSlots: '可专注时段',
+    slotAction: '安排日程',
+    filterWeek: '截至周日',
+    filterMine: '我的任务',
+    filterWaiting: '等待回复',
+    filterDelegated: '已委派',
+    filterFollow: '需要跟进',
+    modalStatus: '负责人',
+    modalFollow: '跟进日期（可选）',
+    btnDecision: '记录决定',
+    modalDecision: '决定了什么？',
+    modalReason: '理由',
+    noticeDecision: '决定已保存至笔记。',
+    btnPromote: '从笔记创建任务',
+    noticeDuplicate: '收件箱中已有此任务。',
+    settingsBrief: '显示每日概览',
+    settingsBriefDesc: '最多显示三项优先事项和三个空闲时段。只有开始时间的日程按 30 分钟计算，截止事项除外。',
+    workHours: '工作时段',
+    workHoursDesc: '请输入同一天内的时段，如 09:00-18:00。',
+    minGap: '最短空闲时长（分钟）',
+    buffer: '日程前后缓冲时间（分钟）',
     filterDue: '有截止日期',
     taskSearchPlaceholder: '搜索任务…',
     taskSearchClearTitle: '清除搜索',
@@ -518,6 +568,29 @@ const MESSAGES = {
     filterAll: 'Alle',
     filterOverdue: 'Überfällig',
     filterToday: 'Heute fällig',
+    briefTitle: 'Tagesüberblick',
+    briefPreview: 'Tagesvorschau',
+    freeSlots: 'Fokuszeit',
+    slotAction: 'Termin planen',
+    filterWeek: 'Bis Sonntag',
+    filterMine: 'Meine Aufgaben',
+    filterWaiting: 'Warten auf Antwort',
+    filterDelegated: 'Delegiert',
+    filterFollow: 'Jetzt nachfragen',
+    modalStatus: 'Zuständigkeit',
+    modalFollow: 'Nachfragen am (optional)',
+    btnDecision: 'Entscheidung festhalten',
+    modalDecision: 'Was wurde entschieden?',
+    modalReason: 'Grund',
+    noticeDecision: 'Entscheidung in den Notizen gespeichert.',
+    btnPromote: 'Aufgabe aus Notiz erstellen',
+    noticeDuplicate: 'Diese Aufgabe ist bereits im Eingang.',
+    settingsBrief: 'Tagesüberblick anzeigen',
+    settingsBriefDesc: 'Zeigt bis zu drei Prioritäten und drei freie Zeitfenster. Termine ohne Endzeit belegen 30 Minuten, außer bei Fristen.',
+    workHours: 'Arbeitszeit',
+    workHoursDesc: 'Zeitraum am selben Tag, z. B. 09:00-18:00.',
+    minGap: 'Mindestdauer (Minuten)',
+    buffer: 'Puffer vor und nach Terminen (Minuten)',
     filterDue: 'Mit Fälligkeit',
     taskSearchPlaceholder: 'Aufgaben filtern…',
     taskSearchClearTitle: 'Suche leeren',
@@ -688,6 +761,29 @@ const MESSAGES = {
     filterAll: 'Все',
     filterOverdue: 'Просрочено',
     filterToday: 'На сегодня',
+    briefTitle: 'План дня',
+    briefPreview: 'Обзор дня',
+    freeSlots: 'Свободное время',
+    slotAction: 'Запланировать событие',
+    filterWeek: 'До воскресенья',
+    filterMine: 'Мои задачи',
+    filterWaiting: 'Ожидаю ответа',
+    filterDelegated: 'Поручено',
+    filterFollow: 'Пора напомнить',
+    modalStatus: 'Ответственный',
+    modalFollow: 'Дата напоминания (необязательно)',
+    btnDecision: 'Записать решение',
+    modalDecision: 'Какое решение принято?',
+    modalReason: 'Причина',
+    noticeDecision: 'Решение сохранено в заметках.',
+    btnPromote: 'Создать задачу из заметки',
+    noticeDuplicate: 'Такая задача уже есть во входящих.',
+    settingsBrief: 'Показывать план дня',
+    settingsBriefDesc: 'До трёх приоритетов и трёх свободных интервалов. Событие без времени окончания занимает 30 минут, кроме крайних сроков.',
+    workHours: 'Рабочее время',
+    workHoursDesc: 'Интервал в пределах дня, например 09:00-18:00.',
+    minGap: 'Минимальный интервал (мин.)',
+    buffer: 'Запас до и после событий (мин.)',
     filterDue: 'Со сроком',
     taskSearchPlaceholder: 'Поиск задач…',
     taskSearchClearTitle: 'Очистить поиск',
@@ -858,6 +954,29 @@ const MESSAGES = {
     filterAll: 'すべて',
     filterOverdue: '期限切れ',
     filterToday: '今日期限',
+    briefTitle: '今日の要点',
+    briefPreview: 'この日の要点',
+    freeSlots: '作業時間の候補',
+    slotAction: 'この時間に予定を追加',
+    filterWeek: '今週中',
+    filterMine: '自分の担当',
+    filterWaiting: '返信待ち',
+    filterDelegated: '他担当',
+    filterFollow: '要再確認',
+    modalStatus: '担当・状態',
+    modalFollow: '再確認日（任意）',
+    btnDecision: '決定を記録',
+    modalDecision: '決めたこと',
+    modalReason: '理由',
+    noticeDecision: '決定と理由をメモに保存しました。',
+    btnPromote: 'このメモからタスクを作成',
+    noticeDuplicate: '同じタスクが記録ノートにあります。',
+    settingsBrief: '今日の要点を表示',
+    settingsBriefDesc: '優先項目と空き時間を各3件まで表示します。開始時刻だけの予定は締切を除き30分として扱います。',
+    workHours: '作業時間帯',
+    workHoursDesc: '同じ日の開始と終了を 09:00-18:00 の形式で指定します。',
+    minGap: '候補の最短時間（分）',
+    buffer: '予定の前後に確保する時間（分）',
     filterDue: '期限あり',
     taskSearchPlaceholder: 'タスクを検索…',
     taskSearchClearTitle: '検索をクリア',
@@ -1127,6 +1246,10 @@ function buildRuntimeConfig(settings, locale) {
     storageNotePath,
     sortScheduleByTime: settings.sortScheduleByTime !== false,
     showFooterHint: settings.showFooterHint !== false,
+    showBrief: settings.showBrief !== false,
+    workHours: parseWorkHours(settings.workHours) ?? parseWorkHours(DEFAULT_SETTINGS.workHours),
+    minGap: validMinutes(settings.minGap, 1, 1440) ?? DEFAULT_SETTINGS.minGap,
+    buffer: validMinutes(settings.buffer, 0, 180) ?? DEFAULT_SETTINGS.buffer,
     parseKey,
   };
 }
@@ -1291,6 +1414,123 @@ function parseScheduleText(text, t) {
   return { kind: 'none', badge: '', body: trimmed, startMin: null, endMin: null };
 }
 
+function parseWorkHours(value) {
+  const parts = /^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/.exec(String(value ?? '').trim());
+  if (!parts) return null;
+  const start = parseClockMinutes(parts[1], parts[2]);
+  const end = parseClockMinutes(parts[3], parts[4]);
+  return start !== null && end !== null && start < end ? { start, end } : null;
+}
+
+function validMinutes(value, min, max) {
+  if (!/^\d+$/.test(String(value))) return null;
+  const minutes = Number(value);
+  return minutes >= min && minutes <= max ? minutes : null;
+}
+
+function formatTime(minutes) {
+  return `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+}
+
+// Include adjacent dates so overnight events and buffers across midnight block time.
+function busyIntervals(entries, activeDay, config) {
+  const intervals = [];
+  const first = addDays(activeDay, -1);
+  const last = addDays(activeDay, 1);
+  for (const entry of entries) {
+    if (entry.day < first || entry.day > last) continue;
+    const event = parseScheduleText(entry.text, config.t);
+    if (event.startMin === null) continue;
+    const start = event.startMin + 1440 * diffDays(activeDay, entry.day);
+    let duration = 30;
+    if (event.kind === 'range') {
+      duration = event.endMin - event.startMin;
+      if (duration < 0) duration += 1440;
+    } else if (config.deadlineRegex?.test(entry.text)) {
+      continue;
+    }
+    intervals.push([start - config.buffer, start + duration + config.buffer]);
+  }
+  return intervals.sort((a, b) => a[0] - b[0]);
+}
+
+function focusSlots(intervals, config, nowMinutes = 0) {
+  const { start, end } = config.workHours;
+  let cursor = Math.max(start, 15 * Math.ceil(nowMinutes / 15));
+  const slots = [];
+  for (const [from, until] of [...intervals, [end, end]]) {
+    const stop = Math.min(from, end);
+    if (stop - cursor >= config.minGap) slots.push(`${formatTime(cursor)}–${formatTime(stop)}`);
+    cursor = Math.max(cursor, until);
+    if (cursor >= end || slots.length === 3) break;
+  }
+  return slots;
+}
+
+function taskStatus(text) {
+  // Only standalone tags count. Ignore examples in code spans and link targets.
+  const plain = text.replace(/`[^`]*`|\[\[[^\]]*\]\]|\]\([^)]*\)/g, ' ');
+  const date = /(?:^|[\s(·])follow-up\s*[:：]\s*(\d{4}-\d{2}-\d{2})(?!\d)/i.exec(plain)?.[1];
+  const followUp = date && isValidIsoDate(date) ? date : null;
+  const waiting = /(?:^|\s)#(?:waiting|返信待ち|承認待ち)(?=$|[\s.,;:!?、。)）])/i.test(plain);
+  const delegated = /(?:^|\s)#(?:delegated|他担当)(?=$|[\s.,;:!?、。)）])/i.test(plain);
+  const owner = delegated ? 'delegated' : (waiting || followUp ? 'waiting' : 'mine');
+  return { owner, followUp };
+}
+
+// Keep links, code spans and richer tracking formats intact when hiding our own markers.
+function withoutStatus(text, followUp) {
+  return text.replace(/`[^`]*`|\[\[[^\]]*\]\]|\[[^\]]*\]\([^)]*\)|(?:^|\s)#(?:waiting|delegated|返信待ち|承認待ち|他担当)(?=\s|$)|\(follow-up: \d{4}-\d{2}-\d{2}\)/gi, token => {
+    if (token.trim().startsWith('#') || token.toLowerCase() === `(follow-up: ${followUp})`) return '';
+    return token;
+  }).trim();
+}
+
+function memoDraft(text) {
+  const due = taskDeadline(text);
+  const status = taskStatus(text);
+  const body = cleanTaskBody({ text, due });
+  const title = status.owner === 'mine' ? body : withoutStatus(body, status.followUp);
+  return { text: sanitizeSingleLine(title), due, ...status, fromMemo: true };
+}
+
+function taskFilters(tasks, today, t) {
+  const sunday = addDays(today, (7 - new Date(today + 'T00:00:00Z').getUTCDay()) % 7);
+  const filters = [{ key: 'all', label: t.filterAll, count: tasks.length }];
+  const add = (key, label, matches, tone) => {
+    const count = tasks.filter(matches).length;
+    if (count) filters.push({ key, label, matches, count, tone });
+  };
+  add('overdue', t.filterOverdue, task => task.due && task.due < today, 'danger');
+  add('today', t.filterToday, task => task.due === today, 'warn');
+  add('week', t.filterWeek, task => task.due >= today && task.due <= sunday);
+  add('due', t.filterDue, task => Boolean(task.due));
+  if (tasks.some(task => task.owner !== 'mine')) {
+    add('mine', t.filterMine, task => task.owner === 'mine');
+    add('waiting', t.filterWaiting, task => task.owner === 'waiting');
+    add('delegated', t.filterDelegated, task => task.owner === 'delegated');
+    add('follow', t.filterFollow, task => task.followUp && task.followUp <= today, 'warn');
+  }
+  return filters;
+}
+
+// Tasks are already in due-date order. Other days never inherit today's backlog.
+function dailyPriorities(schedule, tasks, activeDay, today, horizon) {
+  const deadlines = schedule.filter(event => event.isDeadline).sort(compareScheduleEntries);
+  const own = tasks.filter(task => task.owner === 'mine');
+  const due = own.filter(task => task.due === activeDay || (activeDay === today && task.due && task.due < today));
+  const inbox = own.filter(task => !task.due && task.day === activeDay);
+  const end = addDays(today, Math.min(7, horizon));
+  const upcoming = activeDay === today ? own.filter(task => task.due > today && task.due <= end) : [];
+  const seen = new Set();
+  return [...deadlines, ...due, ...inbox, ...upcoming].filter(entry => {
+    const id = `${entry.path}\0${entry.line}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  }).slice(0, 3);
+}
+
 function sanitizeSingleLine(value) {
   return String(value ?? '').replace(/\r?\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }
@@ -1451,6 +1691,7 @@ function readNote(path, content, config) {
         kind: 'task',
         text: task[1].trim(),
         due: taskDeadline(task[1]),
+        ...taskStatus(task[1]),
         path,
         heading: isStorage && currentDay ? `${currentDay}${currentSubSection ? ` › ${currentSubSection}` : ''}` : heading,
         day: isStorage ? currentDay : null,
@@ -1731,10 +1972,11 @@ function groupTasks(tasks, today, displayNames, locale, t) {
 }
 
 class CaptureModal extends Modal {
-  constructor(app, plugin, kind, targetDay = null) {
+  constructor(app, plugin, kind, targetDay = null, draft = {}) {
     super(app);
     this.plugin = plugin;
-    this.kind = kind; // 'event' | 'memo' | 'task'
+    this.kind = kind;
+    this.draft = draft;
     this.targetDay = targetDay && isValidIsoDate(targetDay) ? targetDay : null;
   }
 
@@ -1743,9 +1985,11 @@ class CaptureModal extends Modal {
     const { t } = config;
     const isEvent = this.kind === 'event';
     const isMemo = this.kind === 'memo';
+    const isDecision = this.kind === 'decision';
     const today = todayLocal();
     const effectiveDay = this.targetDay ?? today;
-    const baseTitle = isEvent ? t.modalAddEventTitle : (isMemo ? t.modalAddMemoTitle : t.modalAddTaskTitle);
+    const baseTitle = isDecision ? t.btnDecision
+      : isEvent ? t.modalAddEventTitle : (isMemo ? t.modalAddMemoTitle : t.modalAddTaskTitle);
     const modalTitle = !isEvent && effectiveDay !== today
       ? `${baseTitle} · ${formatCompactDate(effectiveDay, today)}`
       : baseTitle;
@@ -1754,18 +1998,28 @@ class CaptureModal extends Modal {
     const form = this.contentEl.createEl('form', { cls: 'todays-home-capture' });
 
     const label = form.createEl('label', {
-      text: isEvent ? t.modalEventLabel : (isMemo ? t.modalMemoLabel : t.modalTaskLabel),
+      text: isDecision ? t.modalDecision : isEvent ? t.modalEventLabel : (isMemo ? t.modalMemoLabel : t.modalTaskLabel),
     });
     const input = label.createEl('input', {
       type: 'text',
       attr: {
-        placeholder: isEvent
+        placeholder: isDecision ? '' : isEvent
           ? t.modalEventPlaceholder
           : (isMemo ? t.modalMemoPlaceholder : t.modalTaskPlaceholder),
       },
     });
     input.required = true;
     input.enterKeyHint = 'done';
+    input.value = this.draft.text ?? '';
+
+    let reasonInput = null;
+    let ownerInput = null;
+    let followInput = null;
+    if (isDecision) {
+      const reason = form.createEl('label', { text: t.modalReason });
+      reasonInput = reason.createEl('input', { type: 'text' });
+      reasonInput.required = true;
+    }
 
     let dateInput = null;
     let timeInput = null;
@@ -1807,6 +2061,7 @@ class CaptureModal extends Modal {
         attr: { placeholder: t.modalTimePlaceholder },
       });
 
+      timeInput.value = this.draft.time ?? '';
       let savedTimeValue = '';
       allDayCheckbox.addEventListener('change', () => {
         if (allDayCheckbox.checked) {
@@ -1825,9 +2080,10 @@ class CaptureModal extends Modal {
       deadlineRow.createSpan({ text: t.modalDeadlineToggle });
     }
 
-    if (!isEvent && !isMemo) {
+    if (this.kind === 'task') {
       const dateLabel = form.createEl('label', { text: t.modalDueLabel });
       dateInput = dateLabel.createEl('input', { type: 'date' });
+      dateInput.value = this.draft.due ?? '';
       const presets = form.createDiv({ cls: 'todays-home-date-presets' });
       const options = [
         { label: t.presetToday, value: today },
@@ -1847,6 +2103,19 @@ class CaptureModal extends Modal {
           input.focus();
         });
       }
+
+      const owner = form.createEl('label', { text: t.modalStatus });
+      ownerInput = owner.createEl('select', { cls: 'dropdown' });
+      for (const [value, text] of [['mine', t.filterMine], ['waiting', t.filterWaiting], ['delegated', t.filterDelegated]]) {
+        ownerInput.createEl('option', { attr: { value }, text });
+      }
+      ownerInput.value = this.draft.owner ?? 'mine';
+      const follow = form.createEl('label', { text: t.modalFollow });
+      followInput = follow.createEl('input', { type: 'date' });
+      followInput.value = this.draft.followUp ?? '';
+      const syncOwner = () => { follow.hidden = ownerInput.value === 'mine'; };
+      ownerInput.addEventListener('change', syncOwner);
+      syncOwner();
     }
 
     const buttons = form.createDiv({ cls: 'modal-button-container' });
@@ -1857,7 +2126,8 @@ class CaptureModal extends Modal {
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const value = sanitizeSingleLine(input.value);
-      if (!value || save.disabled) return;
+      const reason = sanitizeSingleLine(reasonInput?.value);
+      if (!value || save.disabled || (isDecision && !reason)) return;
       save.disabled = true;
       try {
         if (isEvent) {
@@ -1870,8 +2140,21 @@ class CaptureModal extends Modal {
           });
           this.close();
           new Notice(t.noticeSavedEvent);
+        } else if (isDecision) {
+          await this.plugin.capture('memo', `#decision **${value}** — ${t.modalReason}: ${reason}`, null, effectiveDay);
+          this.close();
+          new Notice(t.noticeDecision);
         } else {
-          await this.plugin.capture(this.kind, value, dateInput?.value, effectiveDay);
+          const saved = await this.plugin.capture(this.kind, value, dateInput?.value, effectiveDay, {
+            owner: ownerInput?.value,
+            followUp: followInput?.value,
+            fromMemo: this.draft.fromMemo,
+          });
+          if (saved === false) {
+            new Notice(t.noticeDuplicate);
+            save.disabled = false;
+            return;
+          }
           this.close();
           new Notice(isMemo ? t.noticeSavedMemo : t.noticeSavedTask);
         }
@@ -1961,9 +2244,10 @@ class TodaysHomeView extends MarkdownRenderChild {
       } else if (this.state && this.lastMinute !== now.minutes) {
         const activeEl = this.root?.ownerDocument?.activeElement;
         if (activeEl && activeEl.classList?.contains('todays-home-search-input')) return;
+        const slotsChanged = this.state.config.showBrief && Math.ceil(this.lastMinute / 15) !== Math.ceil(now.minutes / 15);
         this.lastMinute = now.minutes;
         if (this.state.activeDay === this.state.day
-          && this.state.selectedSchedule.some(ev => ev.parsed.kind === 'range' || ev.parsed.kind === 'point')) {
+          && (slotsChanged || this.state.selectedSchedule.some(ev => ev.parsed.kind === 'range' || ev.parsed.kind === 'point'))) {
           this.render();
         }
       }
@@ -2091,6 +2375,9 @@ class TodaysHomeView extends MarkdownRenderChild {
         day,
         activeDay,
         updatedAt: now.timeText,
+        intervals: config.showBrief && activeDay >= day
+          ? busyIntervals(storageNote?.schedule ?? [], activeDay, config) : [],
+        storageUnavailable: !storageNote && files.some(file => isStoragePath(file.path, config)),
         storageNote,
         selectedSchedule,
         deadlines,
@@ -2345,6 +2632,15 @@ class TodaysHomeView extends MarkdownRenderChild {
         this.scrollToSection('tasks');
       });
     }
+    const followCount = tasks.filter(task => task.followUp && task.followUp <= day).length;
+    if (followCount) {
+      addStat(t.filterFollow, followCount, 'tasks', 'warn', null, () => {
+        this.taskFilter = 'follow';
+        this.taskQuery = '';
+        this.render();
+        this.scrollToSection('tasks');
+      });
+    }
     addStat(t.statTasks, tasks.length, 'tasks', tasks.length ? 'neutral' : 'muted');
     addStat(t.statMemos, selectedMemos.length, 'memos', selectedMemos.length ? 'neutral' : 'muted');
     if (selectedDoneCount > 0) {
@@ -2371,6 +2667,14 @@ class TodaysHomeView extends MarkdownRenderChild {
       icon: 'plus-circle',
       onClick: () => this.plugin.openCapture('task', activeDay),
     });
+
+    this.createActionButton(actions, {
+      text: t.btnDecision,
+      icon: 'git-branch',
+      onClick: () => this.plugin.openCapture('decision', activeDay),
+    });
+
+    if (config.showBrief && dayRelation >= 0) this.renderBrief(nowMinutes);
 
     // Sections
     this.renderScheduleSection(selectedSchedule, dayRelation, nowMinutes, config, activeDay, day);
@@ -2403,12 +2707,53 @@ class TodaysHomeView extends MarkdownRenderChild {
       renderIcon(iconEl, icon);
     }
     left.createEl('h2', { text: title });
-    left.createSpan({ text: String(count), cls: 'todays-home-count' });
+    if (count !== undefined) left.createSpan({ text: String(count), cls: 'todays-home-count' });
     if (rightBuilder) {
       const right = head.createDiv({ cls: 'todays-home-section-right' });
       rightBuilder(right);
     }
     return section;
+  }
+
+  renderBrief(nowMinutes) {
+    const { selectedSchedule, intervals, tasks, activeDay, day, config, storageUnavailable } = this.state;
+    const { t } = config;
+    const priorities = dailyPriorities(selectedSchedule, tasks, activeDay, day, config.deadlineWindowDays);
+    const slots = storageUnavailable ? [] : focusSlots(intervals, config, activeDay === day ? nowMinutes : 0);
+    if (!priorities.length && !slots.length) return;
+
+    const section = this.createSection('brief', {
+      title: activeDay === day ? t.briefTitle : t.briefPreview,
+      icon: 'target',
+    });
+    section.addClass('todays-home-brief');
+    for (const entry of priorities) {
+      const row = section.createDiv({ cls: 'todays-home-priority' });
+      const date = entry.due ?? entry.day;
+      const meta = deadlineMeta(date, day, t);
+      const label = entry.kind === 'schedule' ? entry.parsed.badge || t.deadlineBadge : meta.label;
+      const tone = entry.kind === 'task' && !entry.due ? 'later' : meta.tone;
+      row.createSpan({ text: label, cls: `todays-home-badge is-${tone}` });
+      const textEl = row.createDiv({ cls: 'todays-home-text' });
+      renderRichText(textEl, entry.parsed?.body ?? cleanTaskBody(entry));
+      this.createJumpButton(row, {
+        title: t.openLineTitle(entry.path, '', entry.line + 1),
+        cls: 'is-compact',
+        onOpen: newLeaf => this.openEntry(entry, newLeaf),
+      });
+    }
+    if (slots.length) {
+      const bar = section.createDiv({ cls: 'todays-home-slots' });
+      bar.createSpan({ text: t.freeSlots });
+      for (const time of slots) {
+        this.createActionButton(bar, {
+          text: time,
+          cls: 'todays-home-ghost-btn',
+          title: `${t.slotAction} · ${time}`,
+          onClick: () => this.plugin.openCapture('event', activeDay, { time }),
+        });
+      }
+    }
   }
 
   renderScheduleSection(entries, dayRelation, nowMinutes, config, activeDay, today) {
@@ -2625,18 +2970,11 @@ class TodaysHomeView extends MarkdownRenderChild {
     const { t, locale } = config;
     container.empty();
 
-    const overdueCount = tasks.filter(task => task.due && task.due < today).length;
-    const dueTodayCount = tasks.filter(task => task.due === today).length;
-    const dueCount = tasks.filter(task => Boolean(task.due)).length;
+    const filters = taskFilters(tasks, today, t);
     const noteCounts = new Map();
     for (const task of tasks) {
       noteCounts.set(task.path, (noteCounts.get(task.path) ?? 0) + 1);
     }
-
-    const filters = [{ key: 'all', label: t.filterAll, count: tasks.length }];
-    if (overdueCount > 0) filters.push({ key: 'overdue', label: t.filterOverdue, count: overdueCount, tone: 'danger' });
-    if (dueTodayCount > 0) filters.push({ key: 'today', label: t.filterToday, count: dueTodayCount, tone: 'warn' });
-    if (dueCount > 0) filters.push({ key: 'due', label: t.filterDue, count: dueCount });
 
     const sortedPaths = Array.from(noteCounts.keys()).sort((a, b) => {
       const na = displayNames.get(a) ?? noteBasename(a);
@@ -2648,12 +2986,12 @@ class TodaysHomeView extends MarkdownRenderChild {
         key: path,
         label: displayNames.get(path) ?? noteBasename(path),
         count: noteCounts.get(path),
+        matches: task => task.path === path,
       });
     }
 
-    if (!filters.some(f => f.key === this.taskFilter)) {
-      this.taskFilter = 'all';
-    }
+    const active = filters.find(filter => filter.key === this.taskFilter) ?? filters[0];
+    this.taskFilter = active.key;
 
     if (filters.length > 2) {
       const bar = container.createDiv({ cls: 'todays-home-filters', attr: { role: 'group', 'aria-label': t.filterAria } });
@@ -2676,11 +3014,7 @@ class TodaysHomeView extends MarkdownRenderChild {
 
     const tokens = this.taskQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const filtered = tasks.filter(task => {
-      if (this.taskFilter === 'overdue' && !(task.due && task.due < today)) return false;
-      else if (this.taskFilter === 'today' && task.due !== today) return false;
-      else if (this.taskFilter === 'due' && !task.due) return false;
-      else if (this.taskFilter !== 'all' && this.taskFilter !== 'overdue' && this.taskFilter !== 'today' && this.taskFilter !== 'due' && task.path !== this.taskFilter) return false;
-
+      if (active.matches && !active.matches(task)) return false;
       if (!tokens.length) return true;
       const noteName = displayNames.get(task.path) ?? noteBasename(task.path);
       const haystack = `${stripMarkdown(cleanTaskBody(task))} ${noteName} ${stripMarkdown(task.heading)} ${task.due ?? ''}`.toLowerCase();
@@ -2781,13 +3115,25 @@ class TodaysHomeView extends MarkdownRenderChild {
     });
 
     const body = item.createDiv({ cls: 'todays-home-body' });
-    if (meta) {
+    if (meta || task.owner !== 'mine') {
       const metaRow = body.createDiv({ cls: 'todays-home-meta-row' });
-      metaRow.createSpan({ text: meta.label, cls: `todays-home-badge is-${meta.tone}` });
-      metaRow.createSpan({ text: formatShortDate(task.due, today, locale), cls: 'todays-home-meta-date' });
+      if (meta) {
+        metaRow.createSpan({ text: meta.label, cls: `todays-home-badge is-${meta.tone}` });
+        metaRow.createSpan({ text: formatShortDate(task.due, today, locale), cls: 'todays-home-meta-date' });
+      }
+      if (task.owner !== 'mine') {
+        const due = task.followUp && task.followUp <= today;
+        const label = task.owner === 'delegated' ? t.filterDelegated : t.filterWaiting;
+        metaRow.createSpan({ text: label, cls: 'todays-home-badge is-later' });
+        if (task.followUp) {
+          if (due) metaRow.createSpan({ text: t.filterFollow, cls: 'todays-home-badge is-soon' });
+          metaRow.createSpan({ text: formatShortDate(task.followUp, today, locale), cls: 'todays-home-meta-date' });
+        }
+      }
     }
     const textEl = body.createDiv({ cls: 'todays-home-text' });
-    renderRichText(textEl, cleanTaskBody(task));
+    const bodyText = cleanTaskBody(task);
+    renderRichText(textEl, task.owner === 'mine' ? bodyText : withoutStatus(bodyText, task.followUp) || bodyText);
 
     const cleanHeading = stripMarkdown(task.heading);
     if (showSubHeading && cleanHeading) {
@@ -2837,6 +3183,14 @@ class TodaysHomeView extends MarkdownRenderChild {
       item.createSpan({ text: '•', cls: 'todays-home-memo-dot', attr: { 'aria-hidden': 'true' } });
       const textEl = item.createDiv({ cls: 'todays-home-text' });
       renderRichText(textEl, memo.text);
+      if (!/^(?:\[[ xX]\]|\d+[.)]\s+\[[ xX]\]|#decision)\s/i.test(memo.text)) {
+        this.createActionButton(item, {
+          icon: 'list-plus',
+          title: t.btnPromote,
+          cls: 'todays-home-icon-btn',
+          onClick: () => this.plugin.openCapture('task', activeDay, memoDraft(memo.text)),
+        });
+      }
     }
   }
 }
@@ -3041,6 +3395,35 @@ class TodaysHomeSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }));
 
+    new Setting(containerEl).setName(t.briefTitle).setHeading();
+    new Setting(containerEl)
+      .setName(t.settingsBrief)
+      .setDesc(t.settingsBriefDesc)
+      .addToggle(toggle => toggle.setValue(settings.showBrief !== false).onChange(async value => {
+        settings.showBrief = value;
+        await this.plugin.saveSettings();
+        this.display();
+      }));
+
+    if (settings.showBrief !== false) {
+      const field = (key, parse, desc) => {
+        new Setting(containerEl).setName(t[key]).setDesc(desc).addText(text => {
+          text.setPlaceholder(String(DEFAULT_SETTINGS[key])).setValue(String(settings[key]));
+          text.inputEl.addEventListener('change', async () => {
+            const value = parse(text.getValue().trim());
+            if (value !== null && value !== settings[key]) {
+              settings[key] = value;
+              await this.plugin.saveSettings();
+            }
+            text.setValue(String(settings[key]));
+          });
+        });
+      };
+      field('workHours', raw => parseWorkHours(raw) ? raw : null, t.workHoursDesc);
+      field('minGap', raw => validMinutes(raw, 1, 1440), '1–1440');
+      field('buffer', raw => validMinutes(raw, 0, 180), '0–180');
+    }
+
     new Setting(containerEl).setName(t.settingsDisplayHeading).setHeading();
 
     new Setting(containerEl)
@@ -3098,6 +3481,7 @@ class TodaysHomePlugin extends Plugin {
     this.addCommand({ id: 'capture-event', name: t.cmdAddEvent, callback: () => this.openCapture('event') });
     this.addCommand({ id: 'capture-memo', name: t.cmdAddMemo, callback: () => this.openCapture('memo') });
     this.addCommand({ id: 'capture-task', name: t.cmdAddTask, callback: () => this.openCapture('task') });
+    this.addCommand({ id: 'capture-decision', name: t.btnDecision, callback: () => this.openCapture('decision') });
     this.addCommand({ id: 'open-storage', name: t.cmdOpenStorage, callback: () => this.openStorageNote() });
     this.addSettingTab(new TodaysHomeSettingTab(this.app, this));
   }
@@ -3171,8 +3555,8 @@ class TodaysHomePlugin extends Plugin {
     }
   }
 
-  openCapture(kind, targetDay = null) {
-    new CaptureModal(this.app, this, kind, targetDay).open();
+  openCapture(kind, targetDay = null, draft = {}) {
+    new CaptureModal(this.app, this, kind, targetDay, draft).open();
   }
 
   async ensureParentFolders(filePath) {
@@ -3269,25 +3653,42 @@ class TodaysHomePlugin extends Plugin {
     }
   }
 
-  async writeStorageEntry(day, heading, entry) {
+  async writeStorageEntry(day, heading, entry, preventDuplicate = false) {
     const config = this.getRuntimeConfig();
     const initial = withStorageCapture('', day, heading, entry, config);
     const { file, created } = await this.findOrCreateStorageNote(initial);
     if (created) {
       this.refreshAllViews();
-      return;
+      return true;
     }
 
+    // Check inside the same editor / vault transaction that inserts the copy.
+    const plan = content => {
+      if (preventDuplicate) {
+        const existing = readNote(file.path, content, config).tasks;
+        const candidate = entry.slice('- [ ] '.length);
+        if (existing.some(task => sanitizeSingleLine(task.text) === candidate)) return null;
+      }
+      return captureToStorageEdit(content, day, heading, entry, config);
+    };
     const view = this.findOpenSourceView(file.path);
     if (view) {
       const { editor } = view;
-      const edit = captureToStorageEdit(editor.getValue(), day, heading, entry, config);
+      const edit = plan(editor.getValue());
+      if (!edit) return false;
       editor.replaceRange(edit.text, editor.offsetToPos(edit.start), editor.offsetToPos(edit.end));
-      this.refreshAllViews();
-      return;
+    } else {
+      let inserted = false;
+      await this.app.vault.process(file, content => {
+        const edit = plan(content);
+        if (!edit) return content;
+        inserted = true;
+        return content.slice(0, edit.start) + edit.text + content.slice(edit.end);
+      });
+      if (!inserted) return false;
     }
-    await this.app.vault.process(file, content => withStorageCapture(content, day, heading, entry, config));
     this.refreshAllViews();
+    return true;
   }
 
   async captureEvent({ day, text, time, isDeadline }) {
@@ -3309,7 +3710,7 @@ class TodaysHomePlugin extends Plugin {
     await this.writeStorageEntry(eventDay, config.scheduleHeading, entry);
   }
 
-  async capture(kind, text, due, targetDay = null) {
+  async capture(kind, text, due, targetDay = null, options = {}) {
     const config = this.getRuntimeConfig();
     const cleanText = sanitizeSingleLine(text);
     if (!cleanText) return;
@@ -3317,8 +3718,16 @@ class TodaysHomePlugin extends Plugin {
     const heading = isMemo ? config.memoHeading : config.taskHeading;
     const validDue = due && isValidIsoDate(due) ? due : '';
     const effectiveDay = targetDay && isValidIsoDate(targetDay) ? targetDay : todayLocal();
-    const entry = isMemo ? `- ${cleanText}` : `- [ ] ${cleanText}${validDue ? ` 📅 ${validDue}` : ''}`;
-    await this.writeStorageEntry(effectiveDay, heading, entry);
+    if (isMemo) return this.writeStorageEntry(effectiveDay, heading, `- ${cleanText}`);
+    const parts = [cleanText];
+    const status = taskStatus(cleanText);
+    if (status.owner === 'mine' && options.owner === 'waiting') parts.push('#waiting');
+    if (status.owner !== 'delegated' && options.owner === 'delegated') parts.push('#delegated');
+    if (['waiting', 'delegated'].includes(options.owner) && !status.followUp && isValidIsoDate(options.followUp)) {
+      parts.push(`(follow-up: ${options.followUp})`);
+    }
+    if (validDue && !taskDeadline(cleanText)) parts.push(`📅 ${validDue}`);
+    return this.writeStorageEntry(effectiveDay, heading, `- [ ] ${parts.join(' ')}`, options.fromMemo);
   }
 
   async toggleTask(entry, completed) {

@@ -1,6 +1,7 @@
 'use strict';
 
 const {
+  ItemView,
   MarkdownRenderChild,
   MarkdownView,
   Modal,
@@ -15,6 +16,11 @@ const {
 } = require('obsidian');
 
 const CODE_BLOCK_LANG = 'todays-home';
+const DEMO_VIEW_TYPE = 'todays-home-demo';
+const DEMO_CLOCK_MINUTES = 9 * 60 + 30;
+const DEMO_WORK_HOURS = { start: 9 * 60, end: 18 * 60 };
+const DEMO_MIN_GAP = 30;
+const DEMO_BUFFER = 15;
 const DATE_MILLISECONDS = 24 * 60 * 60 * 1000;
 const SUPPORTED_LOCALES = ['en', 'zh', 'de', 'ru', 'ja'];
 const WEEKDAYS = {
@@ -127,6 +133,16 @@ const MESSAGES = {
     cmdAddMemo: 'Add note',
     cmdAddTask: 'Add task',
     cmdOpenStorage: 'Open inbox note',
+    cmdTryDemo: 'Try sample',
+    demoBtn: 'Try sample',
+    demoInviteTitle: 'Try a 30-second morning plan',
+    demoInviteDesc: 'Preview priorities, focus slots and task completion with sample data. Your notes and settings stay untouched.',
+    demoBannerLabel: 'Showing sample',
+    demoBannerDesc: 'Edits stay in memory and are discarded when you exit.',
+    demoExitBtn: 'Exit',
+    demoSourceTitle: path => `Sample note: ${path}`,
+    demoSourceNote: 'In-memory sample Markdown. Your real vault is not modified.',
+    demoViewTitle: 'Todays Home — Sample',
     prevDayTitle: 'Previous day',
     nextDayTitle: 'Next day',
     backToToday: 'Today',
@@ -321,6 +337,16 @@ const MESSAGES = {
     cmdAddMemo: '添加笔记',
     cmdAddTask: '添加任务',
     cmdOpenStorage: '打开记录笔记',
+    cmdTryDemo: '试用示例',
+    demoBtn: '试用示例',
+    demoInviteTitle: '用 30 秒体验晨间规划',
+    demoInviteDesc: '使用示例数据体验优先事项、可专注时段与任务完成，不会修改您的真实笔记或设置。',
+    demoBannerLabel: '正在显示示例',
+    demoBannerDesc: '更改仅保留在内存中，退出后自动清除。',
+    demoExitBtn: '退出',
+    demoSourceTitle: path => `示例笔记：${path}`,
+    demoSourceNote: '这是内存中的示例 Markdown，不会修改您的真实仓库。',
+    demoViewTitle: 'Todays Home — 示例',
     prevDayTitle: '前一天',
     nextDayTitle: '后一天',
     backToToday: '回到今天',
@@ -514,6 +540,16 @@ const MESSAGES = {
     cmdAddMemo: 'Notiz hinzufügen',
     cmdAddTask: 'Aufgabe hinzufügen',
     cmdOpenStorage: 'Eingangsnotiz öffnen',
+    cmdTryDemo: 'Beispiel testen',
+    demoBtn: 'Beispiel testen',
+    demoInviteTitle: 'Morgenplanung in 30 Sekunden testen',
+    demoInviteDesc: 'Teste Prioritäten, Fokuszeit und Aufgaben mit Beispieldaten. Deine Notizen und Einstellungen bleiben unverändert.',
+    demoBannerLabel: 'Beispielansicht',
+    demoBannerDesc: 'Änderungen bleiben im Speicher und werden beim Beenden verworfen.',
+    demoExitBtn: 'Beenden',
+    demoSourceTitle: path => `Beispielnotiz: ${path}`,
+    demoSourceNote: 'Beispiel-Markdown im Speicher. Dein echter Vault wird nicht verändert.',
+    demoViewTitle: 'Todays Home — Beispiel',
     prevDayTitle: 'Vorheriger Tag',
     nextDayTitle: 'Nächster Tag',
     backToToday: 'Heute',
@@ -707,6 +743,16 @@ const MESSAGES = {
     cmdAddMemo: 'Добавить заметку',
     cmdAddTask: 'Добавить задачу',
     cmdOpenStorage: 'Открыть заметку записей',
+    cmdTryDemo: 'Открыть пример',
+    demoBtn: 'Открыть пример',
+    demoInviteTitle: 'Попробуйте утренний план за 30 секунд',
+    demoInviteDesc: 'Оцените приоритеты, свободные интервалы и завершение задач на примере. Ваши заметки и настройки не изменятся.',
+    demoBannerLabel: 'Показан пример',
+    demoBannerDesc: 'Изменения хранятся только в памяти и сбрасываются при выходе.',
+    demoExitBtn: 'Выйти',
+    demoSourceTitle: path => `Пример заметки: ${path}`,
+    demoSourceNote: 'Пример Markdown в памяти. Ваше реальное хранилище не изменяется.',
+    demoViewTitle: 'Todays Home — Пример',
     prevDayTitle: 'Предыдущий день',
     nextDayTitle: 'Следующий день',
     backToToday: 'Сегодня',
@@ -900,6 +946,16 @@ const MESSAGES = {
     cmdAddMemo: 'メモを追加',
     cmdAddTask: 'タスクを追加',
     cmdOpenStorage: '記録ノートを開く',
+    cmdTryDemo: 'デモを試す',
+    demoBtn: 'デモを試す',
+    demoInviteTitle: '朝の計画を30秒で試せます',
+    demoInviteDesc: 'サンプルデータで優先タスク・空き時間・完了操作を体験できます。実ノートや設定は変わりません。',
+    demoBannerLabel: 'サンプルを表示中',
+    demoBannerDesc: '予定追加・完了・取り消しはメモリ内だけで再現され、終了時に破棄されます。',
+    demoExitBtn: '終了',
+    demoSourceTitle: path => `サンプルノート: ${path}`,
+    demoSourceNote: 'メモリ内のサンプルMarkdownです。実際のVaultノートは変更されません。',
+    demoViewTitle: 'Todays Home — サンプル',
     prevDayTitle: '前の日',
     nextDayTitle: '次の日',
     backToToday: '今日へ',
@@ -1084,6 +1140,59 @@ const MESSAGES = {
     settingsSupportName: 'このプラグインが役立ちましたか？',
     settingsSupportDesc: '本プラグインは無料で公開しています。開発・保守の支援リンクから応援いただけます。',
     settingsSupportBtn: '開発者を支援する',
+  },
+};
+
+const DEMO_CONTENT = {
+  en: {
+    projectNotePath: 'Proposal.md',
+    projectHeading: 'Launch plan',
+    event1: '09:00-10:00 Team standup',
+    event2: '11:00-12:00 Client sync',
+    memo1: 'Share revised timeline after the client sync',
+    taskToday: 'Finish proposal',
+    taskWaiting: 'Confirm budget numbers #waiting',
+    taskTomorrow: 'Send meeting notes',
+  },
+  zh: {
+    projectNotePath: '提案方案.md',
+    projectHeading: '发布计划',
+    event1: '09:00-10:00 晨会',
+    event2: '11:00-12:00 客户同步会',
+    memo1: '客户会后分享更新后的时间表',
+    taskToday: '完成提案',
+    taskWaiting: '确认预算细节 #waiting',
+    taskTomorrow: '发送会议纪要',
+  },
+  de: {
+    projectNotePath: 'Angebot.md',
+    projectHeading: 'Startplan',
+    event1: '09:00-10:00 Team-Standup',
+    event2: '11:00-12:00 Kundentermin',
+    memo1: 'Aktualisierten Zeitplan nach dem Kundentermin teilen',
+    taskToday: 'Angebot fertigstellen',
+    taskWaiting: 'Budgetzahlen bestätigen #waiting',
+    taskTomorrow: 'Besprechungsnotizen senden',
+  },
+  ru: {
+    projectNotePath: 'Предложение.md',
+    projectHeading: 'План запуска',
+    event1: '09:00-10:00 Утренний стендап',
+    event2: '11:00-12:00 Встреча с клиентом',
+    memo1: 'Отправить обновлённый график после встречи',
+    taskToday: 'Доработать предложение',
+    taskWaiting: 'Подтвердить бюджет #waiting',
+    taskTomorrow: 'Отправить итоги встречи',
+  },
+  ja: {
+    projectNotePath: '提案書.md',
+    projectHeading: '提案準備',
+    event1: '09:00-10:00 朝の打ち合わせ',
+    event2: '11:00-12:00 進行確認会議',
+    memo1: '会議の後に改訂スケジュールを共有する',
+    taskToday: '提案書を仕上げる',
+    taskWaiting: '見積条件の返信を確認する #返信待ち',
+    taskTomorrow: '議事録を送る',
   },
 };
 
@@ -1971,22 +2080,275 @@ function groupTasks(tasks, today, displayNames, locale, t) {
   return groups;
 }
 
+function formatEventEntry(config, { text, time, isDeadline }) {
+  const { t } = config;
+  const cleanText = sanitizeSingleLine(text);
+  if (!cleanText) return null;
+  const cleanTime = sanitizeSingleLine(time).replace(/：/g, ':');
+  const prefix = cleanTime ? cleanTime : t.allDay;
+  const hasDeadlineKw = Boolean(config.deadlineRegex && config.deadlineRegex.test(cleanText));
+  let suffix = '';
+  if (isDeadline && !hasDeadlineKw) {
+    const tagMatches = !config.deadlineRegex || config.deadlineRegex.test(t.deadlineTagText);
+    const fallbackKw = tagMatches ? t.deadlineTagText : (config.deadlineKeywords[0] ?? t.deadlineTagText);
+    suffix = fallbackKw ? ` (${fallbackKw})` : '';
+  }
+  return `- ${prefix} ${cleanText}${suffix}`;
+}
+
+function formatTaskEntry(text, due, options = {}) {
+  const cleanText = sanitizeSingleLine(text);
+  if (!cleanText) return null;
+  const validDue = due && isValidIsoDate(due) ? due : '';
+  const parts = [cleanText];
+  const status = taskStatus(cleanText);
+  if (status.owner === 'mine' && options.owner === 'waiting') parts.push('#waiting');
+  if (status.owner !== 'delegated' && options.owner === 'delegated') parts.push('#delegated');
+  if (['waiting', 'delegated'].includes(options.owner) && !status.followUp && isValidIsoDate(options.followUp)) {
+    parts.push(`(follow-up: ${options.followUp})`);
+  }
+  if (validDue && !taskDeadline(cleanText)) parts.push(`📅 ${validDue}`);
+  return `- [ ] ${parts.join(' ')}`;
+}
+
+function buildDemoConfig(baseConfig) {
+  const locale = SUPPORTED_LOCALES.includes(baseConfig.locale) ? baseConfig.locale : 'en';
+  const preset = PRESETS[locale] ?? PRESETS.en;
+  return {
+    ...baseConfig,
+    locale,
+    t: MESSAGES[locale],
+    storageNotePath: normalizeNotePath(preset.storageNotePath, DEFAULT_SETTINGS.storageNotePath),
+    scheduleHeading: preset.scheduleHeading,
+    memoHeading: preset.memoHeading,
+    taskHeading: preset.taskHeading,
+    taskScope: 'vault',
+    taskFolders: [],
+    excludedFolders: [],
+    deadlineWindowDays: 7,
+    deadlineKeywords: parseListSetting(DEFAULT_DEADLINE_KEYWORDS),
+    deadlineRegex: compileDeadlineRegex(DEFAULT_DEADLINE_KEYWORDS),
+    excludeComment: preset.excludeComment,
+    sortScheduleByTime: true,
+    showBrief: true,
+    workHours: { ...DEMO_WORK_HOURS },
+    minGap: DEMO_MIN_GAP,
+    buffer: DEMO_BUFFER,
+    parseKey: `demo:${locale}`,
+  };
+}
+
+function buildDemoFiles(demoConfig, today) {
+  const content = DEMO_CONTENT[demoConfig.locale] ?? DEMO_CONTENT.en;
+  const tomorrow = addDays(today, 1);
+  const storageContent = [
+    `## ${today}`,
+    '',
+    `### ${demoConfig.scheduleHeading}`,
+    `- ${content.event1}`,
+    `- ${content.event2}`,
+    '',
+    `### ${demoConfig.memoHeading}`,
+    `- ${content.memo1}`,
+    '',
+    `### ${demoConfig.taskHeading}`,
+    `- [ ] ${content.taskTomorrow} 📅 ${tomorrow}`,
+    '',
+  ].join('\n');
+  const projectContent = [
+    `## ${content.projectHeading}`,
+    '',
+    `- [ ] ${content.taskToday} 📅 ${today}`,
+    `- [ ] ${content.taskWaiting} (follow-up: ${today})`,
+    '',
+  ].join('\n');
+  const files = new Map();
+  files.set(demoConfig.storageNotePath, storageContent);
+  files.set(normalizePath(content.projectNotePath), projectContent);
+  return files;
+}
+
+class DemoSession {
+  constructor(baseConfig, today = todayLocal(), clockMinutes = DEMO_CLOCK_MINUTES) {
+    this.day = isValidIsoDate(today) ? today : todayLocal();
+    this.clockMinutes = clockMinutes;
+    this.config = buildDemoConfig(baseConfig);
+    this.files = buildDemoFiles(this.config, this.day);
+  }
+
+  readNotes() {
+    const notes = [];
+    for (const [path, content] of this.files.entries()) {
+      notes.push(readNote(path, content, this.config));
+    }
+    return notes;
+  }
+
+  writeStorageEntry(day, heading, entry, preventDuplicate = false) {
+    const path = this.config.storageNotePath;
+    const current = this.files.get(path) ?? '';
+    if (preventDuplicate) {
+      const existing = readNote(path, current, this.config).tasks;
+      const candidate = entry.slice('- [ ] '.length);
+      if (existing.some(task => sanitizeSingleLine(task.text) === candidate)) return false;
+    }
+    const updated = withStorageCapture(current, day, heading, entry, this.config);
+    this.files.set(path, updated);
+    return true;
+  }
+
+  captureEvent({ day, text, time, isDeadline }) {
+    const entry = formatEventEntry(this.config, { text, time, isDeadline });
+    if (!entry) return false;
+    const eventDay = day && isValidIsoDate(day) ? day : this.day;
+    return this.writeStorageEntry(eventDay, this.config.scheduleHeading, entry);
+  }
+
+  capture(kind, text, due, targetDay = null, options = {}) {
+    const cleanText = sanitizeSingleLine(text);
+    if (!cleanText) return false;
+    const isMemo = kind === 'memo';
+    const heading = isMemo ? this.config.memoHeading : this.config.taskHeading;
+    const effectiveDay = targetDay && isValidIsoDate(targetDay) ? targetDay : this.day;
+    if (isMemo) return this.writeStorageEntry(effectiveDay, heading, `- ${cleanText}`);
+    const entry = formatTaskEntry(cleanText, due, options);
+    if (!entry) return false;
+    return this.writeStorageEntry(effectiveDay, heading, entry, options.fromMemo);
+  }
+
+  toggleTask(entry, completed) {
+    const content = this.files.get(entry.path);
+    if (typeof content !== 'string') return false;
+    const edit = taskToggleEdit(content, entry, completed);
+    if (!edit) return false;
+    this.files.set(entry.path, content.slice(0, edit.start) + edit.text + content.slice(edit.end));
+    entry.line = edit.line;
+    return true;
+  }
+}
+
+function buildDashboardState(notes, { config, day, activeDay, updatedAt, storageUnavailable = false, unreadable = 0 }) {
+  const { t, locale } = config;
+  const end = addDays(day, config.deadlineWindowDays);
+  const upcomingSchedule = [];
+  const rawSelectedSchedule = [];
+  const tasks = [];
+  const selectedMemos = [];
+  let storageNote = null;
+
+  for (const note of notes) {
+    if (!note) continue;
+    if (note.isStorage) {
+      storageNote = note;
+      for (const event of note.schedule) {
+        if (event.day >= day && event.day <= end) upcomingSchedule.push(event);
+        if (event.day === activeDay) rawSelectedSchedule.push(event);
+      }
+      for (const memo of note.memos) {
+        if (memo.day === activeDay) selectedMemos.push(memo);
+      }
+    }
+    for (const task of note.tasks) {
+      tasks.push(task);
+    }
+  }
+
+  const selectedSchedule = rawSelectedSchedule.map(event => ({
+    ...event,
+    parsed: parseScheduleText(event.text, t),
+    isDeadline: Boolean(config.deadlineRegex && config.deadlineRegex.test(event.text)),
+  }));
+  if (config.sortScheduleByTime) {
+    selectedSchedule.sort(compareScheduleEntries);
+  }
+
+  const byDate = (left, right) => {
+    const ld = left.due ?? left.day;
+    const rd = right.due ?? right.day;
+    if (ld !== rd) return ld.localeCompare(rd);
+    const lt = left.kind === 'schedule' ? (parseScheduleText(left.text, t).startMin ?? 9999) : 9999;
+    const rt = right.kind === 'schedule' ? (parseScheduleText(right.text, t).startMin ?? 9999) : 9999;
+    return lt - rt || left.line - right.line;
+  };
+
+  const scheduleDeadlines = config.deadlineRegex
+    ? upcomingSchedule.filter(event => config.deadlineRegex.test(event.text))
+    : [];
+  const deadlines = scheduleDeadlines
+    .concat(tasks.filter(task => task.due && task.due >= day && task.due <= end))
+    .sort(byDate);
+
+  tasks.sort((a, b) => compareTasksByDue(a, b, locale));
+
+  const taskPaths = new Set(tasks.map(task => task.path));
+  const displayNames = buildDisplayNames(taskPaths);
+  const selectedDoneCount = storageNote?.doneByDay?.[activeDay] ?? 0;
+
+  return {
+    config,
+    day,
+    activeDay,
+    updatedAt,
+    intervals: config.showBrief && activeDay >= day
+      ? busyIntervals(storageNote?.schedule ?? [], activeDay, config) : [],
+    storageUnavailable: !storageNote && storageUnavailable,
+    storageNote,
+    selectedSchedule,
+    deadlines,
+    tasks,
+    selectedMemos,
+    selectedDoneCount,
+    displayNames,
+    unreadable,
+  };
+}
+
+class DemoSourceModal extends Modal {
+  constructor(app, path, content, targetLine, t) {
+    super(app);
+    this.path = path;
+    this.content = content;
+    this.targetLine = targetLine;
+    this.t = t;
+  }
+
+  onOpen() {
+    this.setTitle(this.t.demoSourceTitle(this.path));
+    this.contentEl.createEl('p', { text: this.t.demoSourceNote, cls: 'todays-home-demo-source-note' });
+    const pre = this.contentEl.createDiv({ cls: 'todays-home-demo-source' });
+    const lines = String(this.content ?? '').split(/\r?\n/);
+    lines.forEach((line, index) => {
+      const row = pre.createDiv({
+        cls: `todays-home-demo-source-line${index === this.targetLine ? ' is-target' : ''}`,
+      });
+      row.createSpan({ text: String(index + 1), cls: 'todays-home-demo-line-no' });
+      row.createEl('code', { text: line || ' ' });
+    });
+  }
+
+  onClose() {
+    this.contentEl.empty();
+  }
+}
+
 class CaptureModal extends Modal {
-  constructor(app, plugin, kind, targetDay = null, draft = {}) {
+  constructor(app, plugin, kind, targetDay = null, draft = {}, demoContext = null) {
     super(app);
     this.plugin = plugin;
     this.kind = kind;
     this.draft = draft;
+    this.demoContext = demoContext;
     this.targetDay = targetDay && isValidIsoDate(targetDay) ? targetDay : null;
   }
 
   onOpen() {
-    const config = this.plugin.getRuntimeConfig();
+    const demoSession = this.demoContext?.session ?? null;
+    const config = demoSession ? demoSession.config : this.plugin.getRuntimeConfig();
     const { t } = config;
     const isEvent = this.kind === 'event';
     const isMemo = this.kind === 'memo';
     const isDecision = this.kind === 'decision';
-    const today = todayLocal();
+    const today = demoSession ? demoSession.day : todayLocal();
     const effectiveDay = this.targetDay ?? today;
     const baseTitle = isDecision ? t.btnDecision
       : isEvent ? t.modalAddEventTitle : (isMemo ? t.modalAddMemoTitle : t.modalAddTaskTitle);
@@ -2130,6 +2492,44 @@ class CaptureModal extends Modal {
       if (!value || save.disabled || (isDecision && !reason)) return;
       save.disabled = true;
       try {
+        if (demoSession) {
+          if (this.demoContext.view.demo !== demoSession) {
+            this.close();
+            return;
+          }
+          if (isEvent) {
+            const eventDay = dateInput?.value && isValidIsoDate(dateInput.value) ? dateInput.value : effectiveDay;
+            demoSession.captureEvent({
+              day: eventDay,
+              text: value,
+              time: allDayCheckbox?.checked ? '' : (timeInput?.value?.trim() ?? ''),
+              isDeadline: Boolean(deadlineCheckbox?.checked),
+            });
+            await this.demoContext.view.refresh();
+            this.close();
+            new Notice(t.noticeSavedEvent);
+          } else if (isDecision) {
+            demoSession.capture('memo', `#decision **${value}** — ${t.modalReason}: ${reason}`, null, effectiveDay);
+            await this.demoContext.view.refresh();
+            this.close();
+            new Notice(t.noticeDecision);
+          } else {
+            const saved = demoSession.capture(this.kind, value, dateInput?.value, effectiveDay, {
+              owner: ownerInput?.value,
+              followUp: followInput?.value,
+              fromMemo: this.draft.fromMemo,
+            });
+            if (saved === false) {
+              new Notice(t.noticeDuplicate);
+              save.disabled = false;
+              return;
+            }
+            await this.demoContext.view.refresh();
+            this.close();
+            new Notice(isMemo ? t.noticeSavedMemo : t.noticeSavedTask);
+          }
+          return;
+        }
         if (isEvent) {
           const eventDay = dateInput?.value && isValidIsoDate(dateInput.value) ? dateInput.value : effectiveDay;
           await this.plugin.captureEvent({
@@ -2173,7 +2573,7 @@ class CaptureModal extends Modal {
 }
 
 class TodaysHomeView extends MarkdownRenderChild {
-  constructor(container, plugin, sourcePath) {
+  constructor(container, plugin, sourcePath, options = {}) {
     super(container);
     this.plugin = plugin;
     this.app = plugin.app;
@@ -2188,14 +2588,18 @@ class TodaysHomeView extends MarkdownRenderChild {
     this.collapsedGroups = new Set(plugin.getSavedCollapsedGroups());
     this.sectionEls = {};
     this.timer = null;
+    this.standaloneDemo = Boolean(options.standaloneDemo);
+    this.onExitDemo = typeof options.onExitDemo === 'function' ? options.onExitDemo : null;
+    this.savedRealUi = null;
+    this.demo = options.startInDemo ? new DemoSession(plugin.getRuntimeConfig(), todayLocal()) : null;
   }
 
-  getActiveDay(today = this.day ?? todayLocal()) {
+  getActiveDay(today = this.day ?? (this.demo ? this.demo.day : todayLocal())) {
     return this.selectedDay && isValidIsoDate(this.selectedDay) ? this.selectedDay : today;
   }
 
   shiftDay(offset) {
-    const today = todayLocal();
+    const today = this.demo ? this.demo.day : todayLocal();
     const next = addDays(this.getActiveDay(today), offset);
     this.selectedDay = next === today ? null : next;
     this.refresh();
@@ -2208,12 +2612,55 @@ class TodaysHomeView extends MarkdownRenderChild {
   }
 
   persistUiState() {
+    if (this.demo) return;
     this.plugin.saveUiState(this.taskMode, Array.from(this.collapsedGroups));
   }
 
+  openCapture(kind, targetDay = null, draft = {}) {
+    const demoContext = this.demo ? { session: this.demo, view: this } : null;
+    this.plugin.openCapture(kind, targetDay, draft, demoContext);
+  }
+
+  enterDemo(today = todayLocal()) {
+    if (!this.demo) {
+      this.savedRealUi = {
+        selectedDay: this.selectedDay,
+        taskFilter: this.taskFilter,
+        taskQuery: this.taskQuery,
+        taskMode: this.taskMode,
+        collapsedGroups: new Set(this.collapsedGroups),
+      };
+    }
+    this.demo = new DemoSession(this.plugin.getRuntimeConfig(), today);
+    this.selectedDay = null;
+    this.taskFilter = 'all';
+    this.taskQuery = '';
+    this.taskMode = 'grouped';
+    this.collapsedGroups = new Set();
+    return this.refresh();
+  }
+
+  exitDemo() {
+    if (!this.demo) return;
+    this.demo = null;
+    if (this.standaloneDemo) {
+      this.onExitDemo?.();
+      return;
+    }
+    if (this.savedRealUi) {
+      this.selectedDay = this.savedRealUi.selectedDay;
+      this.taskFilter = this.savedRealUi.taskFilter;
+      this.taskQuery = this.savedRealUi.taskQuery;
+      this.taskMode = this.savedRealUi.taskMode;
+      this.collapsedGroups = new Set(this.savedRealUi.collapsedGroups);
+      this.savedRealUi = null;
+    }
+    return this.refresh(true);
+  }
+
   onload() {
-    this.plugin.registerView(this);
-    const { t } = this.plugin.getRuntimeConfig();
+    this.plugin.attachDashboardView(this);
+    const { t } = this.demo ? this.demo.config : this.plugin.getRuntimeConfig();
     this.root = this.containerEl.createDiv({ cls: 'todays-home' });
     this.root.createEl('p', { text: t.loading, cls: 'todays-home-status' });
 
@@ -2221,6 +2668,7 @@ class TodaysHomeView extends MarkdownRenderChild {
     const isMarkdownPath = path => typeof path === 'string' && path.toLowerCase().endsWith('.md');
     const changed = path => {
       this.notes.delete(path);
+      if (this.demo) return;
       if (!isMarkdownPath(path)) return;
       const config = this.plugin.getRuntimeConfig();
       if (!isScanSourcePath(path, config)) return;
@@ -2237,6 +2685,7 @@ class TodaysHomeView extends MarkdownRenderChild {
     }));
 
     const tick = () => {
+      if (this.demo) return;
       const now = nowPartsLocal();
       if (this.day !== now.day) {
         if (this.selectedDay === now.day) this.selectedDay = null;
@@ -2260,32 +2709,45 @@ class TodaysHomeView extends MarkdownRenderChild {
   onunload() {
     window.clearTimeout(this.timer);
     this.revision++;
-    this.plugin.unregisterView(this);
+    this.plugin.detachDashboardView(this);
   }
 
   async refresh(forceReload = false) {
     const revision = ++this.revision;
+    if (this.demo) {
+      const config = this.demo.config;
+      const day = this.day = this.demo.day;
+      const activeDay = this.getActiveDay(day);
+      if (activeDay === day) this.selectedDay = null;
+      this.lastMinute = this.demo.clockMinutes;
+      this.state = buildDashboardState(this.demo.readNotes(), {
+        config,
+        day,
+        activeDay,
+        updatedAt: formatTime(this.demo.clockMinutes),
+        storageUnavailable: false,
+        unreadable: 0,
+      });
+      this.render();
+      return;
+    }
+
     if (forceReload) this.notes.clear();
 
     const config = this.plugin.getRuntimeConfig();
-    const { t, locale } = config;
+    const { t } = config;
     const now = nowPartsLocal();
     const day = this.day = now.day;
     const activeDay = this.getActiveDay(day);
     if (activeDay === day) this.selectedDay = null;
     this.lastMinute = now.minutes;
-    const end = addDays(day, config.deadlineWindowDays);
     const { vault } = this.app;
     let unreadable = 0;
 
     const files = vault.getMarkdownFiles().filter(file => isScanSourcePath(file.path, config));
 
     try {
-      const upcomingSchedule = [];
-      const rawSelectedSchedule = [];
-      const tasks = [];
-      const selectedMemos = [];
-      let storageNote = null;
+      const parsedNotes = [];
 
       for (let offset = 0; offset < files.length; offset += 32) {
         const notes = await Promise.all(files.slice(offset, offset + 32).map(async file => {
@@ -2320,73 +2782,17 @@ class TodaysHomeView extends MarkdownRenderChild {
           }
         }));
         if (revision !== this.revision) return;
-
-        for (const note of notes) {
-          if (!note) continue;
-          if (note.isStorage) {
-            storageNote = note;
-            for (const event of note.schedule) {
-              if (event.day >= day && event.day <= end) upcomingSchedule.push(event);
-              if (event.day === activeDay) rawSelectedSchedule.push(event);
-            }
-            for (const memo of note.memos) {
-              if (memo.day === activeDay) selectedMemos.push(memo);
-            }
-          }
-          for (const task of note.tasks) {
-            tasks.push(task);
-          }
-        }
+        parsedNotes.push(...notes);
       }
 
-      const selectedSchedule = rawSelectedSchedule.map(event => ({
-        ...event,
-        parsed: parseScheduleText(event.text, t),
-        isDeadline: Boolean(config.deadlineRegex && config.deadlineRegex.test(event.text)),
-      }));
-      if (config.sortScheduleByTime) {
-        selectedSchedule.sort(compareScheduleEntries);
-      }
-
-      const byDate = (left, right) => {
-        const ld = left.due ?? left.day;
-        const rd = right.due ?? right.day;
-        if (ld !== rd) return ld.localeCompare(rd);
-        const lt = left.kind === 'schedule' ? (parseScheduleText(left.text, t).startMin ?? 9999) : 9999;
-        const rt = right.kind === 'schedule' ? (parseScheduleText(right.text, t).startMin ?? 9999) : 9999;
-        return lt - rt || left.line - right.line;
-      };
-
-      const scheduleDeadlines = config.deadlineRegex
-        ? upcomingSchedule.filter(event => config.deadlineRegex.test(event.text))
-        : [];
-      const deadlines = scheduleDeadlines
-        .concat(tasks.filter(task => task.due && task.due >= day && task.due <= end))
-        .sort(byDate);
-
-      tasks.sort((a, b) => compareTasksByDue(a, b, locale));
-
-      const taskPaths = new Set(tasks.map(task => task.path));
-      const displayNames = buildDisplayNames(taskPaths);
-      const selectedDoneCount = storageNote?.doneByDay?.[activeDay] ?? 0;
-
-      this.state = {
+      this.state = buildDashboardState(parsedNotes, {
         config,
         day,
         activeDay,
         updatedAt: now.timeText,
-        intervals: config.showBrief && activeDay >= day
-          ? busyIntervals(storageNote?.schedule ?? [], activeDay, config) : [],
-        storageUnavailable: !storageNote && files.some(file => isStoragePath(file.path, config)),
-        storageNote,
-        selectedSchedule,
-        deadlines,
-        tasks,
-        selectedMemos,
-        selectedDoneCount,
-        displayNames,
+        storageUnavailable: files.some(file => isStoragePath(file.path, config)),
         unreadable,
-      };
+      });
       this.render();
     } catch (error) {
       if (revision !== this.revision) return;
@@ -2447,7 +2853,17 @@ class TodaysHomeView extends MarkdownRenderChild {
     return btn;
   }
 
+  openDemoSource(path, line = null) {
+    if (!this.demo) return;
+    const content = this.demo.files.get(path) ?? '';
+    new DemoSourceModal(this.app, path, content, line, this.demo.config.t).open();
+  }
+
   async openEntry(entry, newLeaf = false) {
+    if (this.demo) {
+      this.openDemoSource(entry.path, Number.isInteger(entry.line) ? entry.line : null);
+      return;
+    }
     const file = this.app.vault.getFileByPath(entry.path);
     if (file instanceof TFile && Number.isInteger(entry.line)) {
       await this.app.workspace.getLeaf(newLeaf).openFile(file, {
@@ -2461,6 +2877,10 @@ class TodaysHomeView extends MarkdownRenderChild {
   }
 
   async openFileAtLine(path, line, newLeaf = false) {
+    if (this.demo) {
+      this.openDemoSource(path, Number.isInteger(line) ? line : null);
+      return;
+    }
     const file = this.app.vault.getFileByPath(path);
     if (file instanceof TFile) {
       const opts = Number.isInteger(line) ? { active: true, eState: { line } } : { active: true };
@@ -2472,7 +2892,7 @@ class TodaysHomeView extends MarkdownRenderChild {
 
   async openStorageSection(sectionName, newLeaf = false) {
     const storageNote = this.state?.storageNote;
-    const targetDay = this.state?.activeDay ?? this.state?.day ?? todayLocal();
+    const targetDay = this.state?.activeDay ?? this.state?.day ?? (this.demo ? this.demo.day : todayLocal());
     if (storageNote) {
       const dayInfo = storageNote.daySections[targetDay];
       if (dayInfo) {
@@ -2484,20 +2904,27 @@ class TodaysHomeView extends MarkdownRenderChild {
       await this.openFileAtLine(storageNote.path, null, newLeaf);
       return;
     }
+    if (this.demo) {
+      this.openDemoSource(this.demo.config.storageNotePath, null);
+      return;
+    }
     await this.plugin.openStorageNote(newLeaf, targetDay, sectionName);
   }
 
   async handleTaskToggle(entry, checkbox) {
     const { t } = this.state.config;
+    const demoSession = this.demo;
     checkbox.disabled = true;
-    const ok = await this.plugin.toggleTask(entry, true);
+    const ok = demoSession
+      ? demoSession.toggleTask(entry, true)
+      : await this.plugin.toggleTask(entry, true);
     if (!ok) {
       checkbox.checked = false;
       checkbox.disabled = false;
       new Notice(t.noticeTaskConflict);
       return;
     }
-    this.notes.delete(entry.path);
+    if (!demoSession) this.notes.delete(entry.path);
     await this.refresh();
 
     const doc = this.containerEl.ownerDocument;
@@ -2519,10 +2946,16 @@ class TodaysHomeView extends MarkdownRenderChild {
     const notice = new Notice(fragment, 6000);
     undo.addEventListener('click', async () => {
       undo.disabled = true;
-      const restored = await this.plugin.toggleTask(entry, false);
+      if (demoSession && this.demo !== demoSession) {
+        notice.hide();
+        return;
+      }
+      const restored = demoSession
+        ? demoSession.toggleTask(entry, false)
+        : await this.plugin.toggleTask(entry, false);
       notice.hide();
       if (restored) {
-        this.notes.delete(entry.path);
+        if (!demoSession) this.notes.delete(entry.path);
         await this.refresh();
         new Notice(t.noticeTaskRestored);
       } else {
@@ -2543,6 +2976,8 @@ class TodaysHomeView extends MarkdownRenderChild {
       day,
       activeDay,
       updatedAt,
+      storageNote,
+      storageUnavailable,
       selectedSchedule,
       deadlines,
       tasks,
@@ -2553,12 +2988,26 @@ class TodaysHomeView extends MarkdownRenderChild {
     } = this.state;
     const { t, locale } = config;
     const dayRelation = activeDay === day ? 0 : (activeDay < day ? -1 : 1);
-    const nowMinutes = nowPartsLocal().minutes;
+    const nowMinutes = this.demo ? this.demo.clockMinutes : nowPartsLocal().minutes;
     const overdueCount = tasks.filter(task => task.due && task.due < day).length;
     const todayDeadlineCount = deadlines.filter(item => (item.due ?? item.day) === day).length;
 
     this.root.empty();
+    this.root.classList.toggle('is-demo', Boolean(this.demo));
     this.sectionEls = {};
+
+    if (this.demo) {
+      const banner = this.root.createDiv({ cls: 'todays-home-demo-banner', attr: { role: 'status' } });
+      const info = banner.createDiv({ cls: 'todays-home-demo-banner-info' });
+      info.createSpan({ text: t.demoBannerLabel, cls: 'todays-home-demo-pill' });
+      info.createSpan({ text: t.demoBannerDesc, cls: 'todays-home-demo-desc' });
+      this.createActionButton(banner, {
+        text: t.demoExitBtn,
+        icon: 'x',
+        cls: 'todays-home-demo-exit',
+        onClick: () => this.exitDemo(),
+      });
+    }
 
     // Header
     const header = this.root.createEl('header', { cls: 'todays-home-header' });
@@ -2654,25 +3103,42 @@ class TodaysHomeView extends MarkdownRenderChild {
     this.createActionButton(actions, {
       text: t.btnAddEvent,
       icon: 'calendar-plus',
-      onClick: () => this.plugin.openCapture('event', activeDay),
+      onClick: () => this.openCapture('event', activeDay),
     });
     this.createActionButton(actions, {
       text: t.btnAddMemo,
       icon: 'pen-line',
       cls: 'mod-cta',
-      onClick: () => this.plugin.openCapture('memo', activeDay),
+      onClick: () => this.openCapture('memo', activeDay),
     });
     this.createActionButton(actions, {
       text: t.btnAddTask,
       icon: 'plus-circle',
-      onClick: () => this.plugin.openCapture('task', activeDay),
+      onClick: () => this.openCapture('task', activeDay),
     });
 
     this.createActionButton(actions, {
       text: t.btnDecision,
       icon: 'git-branch',
-      onClick: () => this.plugin.openCapture('decision', activeDay),
+      onClick: () => this.openCapture('decision', activeDay),
     });
+
+    const isInitialEmpty = !this.demo && (
+      (!storageNote && !storageUnavailable)
+      || (selectedSchedule.length === 0 && deadlines.length === 0 && tasks.length === 0 && selectedMemos.length === 0)
+    );
+    if (isInitialEmpty) {
+      const invite = this.root.createDiv({ cls: 'todays-home-demo-invite' });
+      const copy = invite.createDiv({ cls: 'todays-home-demo-invite-copy' });
+      copy.createDiv({ text: t.demoInviteTitle, cls: 'todays-home-demo-invite-title' });
+      copy.createDiv({ text: t.demoInviteDesc, cls: 'todays-home-demo-invite-desc' });
+      this.createActionButton(invite, {
+        text: t.demoBtn,
+        icon: 'play',
+        cls: 'mod-cta todays-home-demo-start',
+        onClick: () => this.enterDemo(),
+      });
+    }
 
     if (config.showBrief && dayRelation >= 0) this.renderBrief(nowMinutes);
 
@@ -2750,7 +3216,7 @@ class TodaysHomeView extends MarkdownRenderChild {
           text: time,
           cls: 'todays-home-ghost-btn',
           title: `${t.slotAction} · ${time}`,
-          onClick: () => this.plugin.openCapture('event', activeDay, { time }),
+          onClick: () => this.openCapture('event', activeDay, { time }),
         });
       }
     }
@@ -3188,7 +3654,7 @@ class TodaysHomeView extends MarkdownRenderChild {
           icon: 'list-plus',
           title: t.btnPromote,
           cls: 'todays-home-icon-btn',
-          onClick: () => this.plugin.openCapture('task', activeDay, memoDraft(memo.text)),
+          onClick: () => this.openCapture('task', activeDay, memoDraft(memo.text)),
         });
       }
     }
@@ -3461,6 +3927,42 @@ class TodaysHomeSettingTab extends PluginSettingTab {
   }
 }
 
+class TodaysHomeDemoItemView extends ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.dashboard = null;
+  }
+
+  getViewType() {
+    return DEMO_VIEW_TYPE;
+  }
+
+  getDisplayText() {
+    return this.plugin.getRuntimeConfig().t.demoViewTitle;
+  }
+
+  getIcon() {
+    return 'house';
+  }
+
+  async onOpen() {
+    this.contentEl.empty();
+    this.contentEl.addClass('todays-home-demo-pane');
+    this.dashboard = new TodaysHomeView(this.contentEl, this.plugin, '', {
+      startInDemo: true,
+      standaloneDemo: true,
+      onExitDemo: () => this.leaf.detach(),
+    });
+    this.addChild(this.dashboard);
+  }
+
+  async onClose() {
+    this.dashboard = null;
+    this.contentEl.empty();
+  }
+}
+
 class TodaysHomePlugin extends Plugin {
   constructor(app, manifest) {
     super(app, manifest);
@@ -3472,12 +3974,14 @@ class TodaysHomePlugin extends Plugin {
     await this.loadSettings();
 
     const { t } = this.getRuntimeConfig();
+    this.registerView(DEMO_VIEW_TYPE, leaf => new TodaysHomeDemoItemView(leaf, this));
     this.registerMarkdownCodeBlockProcessor(CODE_BLOCK_LANG, (_source, element, context) => {
       context.addChild(new TodaysHomeView(element, this, context.sourcePath));
     });
 
     this.addRibbonIcon('house', t.ribbonTitle, () => this.openHome());
     this.addCommand({ id: 'open', name: t.cmdOpen, callback: () => this.openHome() });
+    this.addCommand({ id: 'try-demo', name: t.cmdTryDemo, callback: () => this.openDemo() });
     this.addCommand({ id: 'capture-event', name: t.cmdAddEvent, callback: () => this.openCapture('event') });
     this.addCommand({ id: 'capture-memo', name: t.cmdAddMemo, callback: () => this.openCapture('memo') });
     this.addCommand({ id: 'capture-task', name: t.cmdAddTask, callback: () => this.openCapture('task') });
@@ -3490,11 +3994,11 @@ class TodaysHomePlugin extends Plugin {
     this.views.clear();
   }
 
-  registerView(view) {
+  attachDashboardView(view) {
     this.views.add(view);
   }
 
-  unregisterView(view) {
+  detachDashboardView(view) {
     this.views.delete(view);
   }
 
@@ -3555,8 +4059,28 @@ class TodaysHomePlugin extends Plugin {
     }
   }
 
-  openCapture(kind, targetDay = null, draft = {}) {
-    new CaptureModal(this.app, this, kind, targetDay, draft).open();
+  openCapture(kind, targetDay = null, draft = {}, demoContext = null) {
+    new CaptureModal(this.app, this, kind, targetDay, draft, demoContext).open();
+  }
+
+  async openDemo(newLeaf = false) {
+    const existingDemoLeaf = this.app.workspace.getLeavesOfType(DEMO_VIEW_TYPE)?.[0];
+    if (existingDemoLeaf) {
+      this.app.workspace.revealLeaf?.(existingDemoLeaf);
+      return;
+    }
+    const existingView = Array.from(this.views).find(view => !view.standaloneDemo);
+    if (existingView) {
+      await existingView.enterDemo();
+      const matchingLeaf = this.app.workspace.getLeavesOfType('markdown')
+        ?.find(leaf => leaf.view?.containerEl?.contains?.(existingView.containerEl));
+      if (matchingLeaf) this.app.workspace.revealLeaf?.(matchingLeaf);
+      return;
+    }
+    await this.app.workspace.getLeaf(newLeaf).setViewState({
+      type: DEMO_VIEW_TYPE,
+      active: true,
+    });
   }
 
   async ensureParentFolders(filePath) {
@@ -3693,20 +4217,9 @@ class TodaysHomePlugin extends Plugin {
 
   async captureEvent({ day, text, time, isDeadline }) {
     const config = this.getRuntimeConfig();
-    const { t } = config;
-    const cleanText = sanitizeSingleLine(text);
-    if (!cleanText) return;
-    const cleanTime = sanitizeSingleLine(time).replace(/：/g, ':');
+    const entry = formatEventEntry(config, { text, time, isDeadline });
+    if (!entry) return;
     const eventDay = day && isValidIsoDate(day) ? day : todayLocal();
-    const prefix = cleanTime ? cleanTime : t.allDay;
-    const hasDeadlineKw = Boolean(config.deadlineRegex && config.deadlineRegex.test(cleanText));
-    let suffix = '';
-    if (isDeadline && !hasDeadlineKw) {
-      const tagMatches = !config.deadlineRegex || config.deadlineRegex.test(t.deadlineTagText);
-      const fallbackKw = tagMatches ? t.deadlineTagText : (config.deadlineKeywords[0] ?? t.deadlineTagText);
-      suffix = fallbackKw ? ` (${fallbackKw})` : '';
-    }
-    const entry = `- ${prefix} ${cleanText}${suffix}`;
     await this.writeStorageEntry(eventDay, config.scheduleHeading, entry);
   }
 
@@ -3716,18 +4229,11 @@ class TodaysHomePlugin extends Plugin {
     if (!cleanText) return;
     const isMemo = kind === 'memo';
     const heading = isMemo ? config.memoHeading : config.taskHeading;
-    const validDue = due && isValidIsoDate(due) ? due : '';
     const effectiveDay = targetDay && isValidIsoDate(targetDay) ? targetDay : todayLocal();
     if (isMemo) return this.writeStorageEntry(effectiveDay, heading, `- ${cleanText}`);
-    const parts = [cleanText];
-    const status = taskStatus(cleanText);
-    if (status.owner === 'mine' && options.owner === 'waiting') parts.push('#waiting');
-    if (status.owner !== 'delegated' && options.owner === 'delegated') parts.push('#delegated');
-    if (['waiting', 'delegated'].includes(options.owner) && !status.followUp && isValidIsoDate(options.followUp)) {
-      parts.push(`(follow-up: ${options.followUp})`);
-    }
-    if (validDue && !taskDeadline(cleanText)) parts.push(`📅 ${validDue}`);
-    return this.writeStorageEntry(effectiveDay, heading, `- [ ] ${parts.join(' ')}`, options.fromMemo);
+    const entry = formatTaskEntry(cleanText, due, options);
+    if (!entry) return;
+    return this.writeStorageEntry(effectiveDay, heading, entry, options.fromMemo);
   }
 
   async toggleTask(entry, completed) {

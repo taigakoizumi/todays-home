@@ -1,38 +1,25 @@
 # Todays Home
 
-See your next priorities, find time to work and track replies alongside your schedule, deadlines, open tasks and notes. Todays Home runs locally in Obsidian and works without Daily Notes or any other plugin.
+See what's due today, find a free slot between meetings, and check off tasks from across your vault. No Daily Notes setup required.
 
-Built for both **desktop and mobile** (light & dark themes), with built-in UI support for **5 languages**: **English**, **Simplified Chinese (简体中文)**, **German (Deutsch)**, **Russian (Русский)**, and **Japanese (日本語)**.
+Built for **desktop and mobile** (light & dark themes), with built-in UI support for **5 languages**: **English**, **Simplified Chinese (简体中文)**, **German (Deutsch)**, **Russian (Русский)**, and **Japanese (日本語)**.
 
-![Todays Home dashboard](docs/screenshot.png)
+![Morning planning workflow in Todays Home](docs/demo.gif)
 
----
-
-## Features
-
-- **Zero dependencies (completely standalone)**: Works out of the box in any vault — no Daily Notes plugin, Periodic Notes, Dataview, or special folder structure required.
-- **Daily brief** shows up to three priorities and three gaps in your schedule. Open the source of a priority or select a time range to start an event.
-- **Follow-ups** keep tasks you’re waiting on and tasks you’ve delegated separate from your own priorities. A **Follow up now** counter takes you to outstanding reminders.
-- **Date navigation**: Step smoothly between previous and next days (`‹` / `›`) with a one-tap **Today** button to return. Schedule and notes reflect the selected date (and quick capture targets that date), while deadlines and open tasks stay anchored to today.
-- **Smart daily schedule**: Add events directly from the dashboard with an explicit **All day** toggle, time ranges (`09:00-10:30`, including overnight ranges like `23:00-01:00`), start times (`14:00`), and optional deadline flags. Automatically sorts all-day events first followed by chronological time order (configurable), highlights **Now** or **Next**, and dims finished events.
-- **Upcoming deadlines**: Combines deadline-flagged schedule events and tasks due within the configured window (default: 7 days), sorted chronologically with urgency badges (`Today`, `Tomorrow`, `In 3d`).
-- **Open tasks with instant search & filters**: Scans open checkboxes (`- [ ] ...`) across your entire vault (or specified folders).
-  - Live multi-term search across task text, note name, heading, and due date (with a quick clear button).
-  - One-tap filter chips (`All`, `Overdue`, `Due today`, `With due date`, and individual notes), plus clicking the header `Overdue` stat pill jumps straight to overdue items.
-  - Switch between **By note** (grouped & collapsible: `Overdue` → `With due date` → per-note) and **By due date** — both layout mode and collapsed groups are remembered across sessions.
-  - Direct checkbox completion that updates `- [ ]` to `- [x]` in the source note (with a 6-second **Undo** toast and external-edit conflict guard) and displays a **Done** pill count for the viewed date in your inbox note.
-- **Quick notes**: Capture and review dated notes right on your dashboard (up to 2 indent levels).
-- **Live open-editor sync**: Reads directly from open Markdown source/Live Preview editors so dashboard captures and edits appear immediately without waiting for delayed disk writes.
-- **Accidental-tap prevention**: Item text is **non-clickable** so you can scroll, select, and copy text freely on mobile and desktop. Dedicated `↗` buttons open the exact source line (`Cmd/Ctrl + click` or middle-click for a new tab).
-- **Plain Markdown storage**: Events, notes, and quick tasks added from the dashboard are stored in a single plain Markdown note (`Todays Home Inbox.md` by default, created automatically) organized by date headings (`## YYYY-MM-DD`).
-- **Customizable & multilingual**: Automatic (via Obsidian's `getLanguage()` API) or manual UI switching across **English, Simplified Chinese, German, Russian, and Japanese**, plus one-click starter presets.
+**What happens in the walkthrough above (fixed morning demo at 09:30):**
+1. **Open home** — Click the **house icon** in the ribbon or run `Todays Home: Open home`. `Finish proposal` from a separate note (`Proposal.md`) appears automatically at the top of **Daily brief**.
+2. **Pick a free slot** — Click `10:15–10:45` under **Time to focus** (the gap between the 10:00-ending standup and the 11:00 client sync) to open **Add event** with the date and time pre-filled.
+3. **Save your work block** — Enter `Finish proposal` and click **Save**. It is added straight into **Today's schedule**.
+4. **Check off when done** — After the focus block, tick the checkbox on the dashboard. The `- [ ]` checkbox in `Proposal.md` updates to `- [x]` automatically, with a 6-second **Undo** toast.
 
 ---
 
-## Quick start
+## Try it yourself
+
+### 1. Open Todays Home
 
 1. Install and enable **Todays Home** in **Settings → Community plugins**.
-2. Click the **house icon** in the ribbon (or run `Todays Home: Open home`) to automatically create and open `Todays Home.md`.
+2. Click the **house icon** in the left ribbon, or run **`Todays Home: Open home`** from the Command Palette to create and open `Todays Home.md`.
    - You can also embed the dashboard in any note using a `todays-home` code block:
 
 ````markdown
@@ -40,61 +27,134 @@ Built for both **desktop and mobile** (light & dark themes), with built-in UI su
 ```
 ````
 
-3. Use **Add event**, **Add note**, **Add task** or **Log decision**. The first save creates your storage note.
+### 2. Try the built-in interactive sample (no files modified)
 
-## Planning your day
+Want to test the morning workflow in 30 seconds without creating or editing any real notes?
 
-The **Daily brief** starts with deadline events for the day, then your overdue and due tasks, undated tasks in today's inbox and upcoming tasks within the next seven days or your shorter deadline window. **Mine** includes tasks without a waiting or delegated marker. On a future date, the preview shows only priorities for that date. Past dates hide the brief.
+- Click **Try sample** on the initial empty dashboard, or run **`Todays Home: Try sample`** from the Command Palette.
+- Todays Home generates a sample day anchored to **today's date** in memory (never mixed with your real vault).
+- A persistent **Showing sample** / **Exit** bar stays at the top of the view. Booking a focus slot, adding entries, completing tasks, undoing, and previewing source Markdown (`↗`) all run in memory and are discarded as soon as you click **Exit**.
 
-**Time to focus** uses the timed events in your storage note. Select a gap to open the event form with the date and times filled in. Adjust the times or cancel before saving.
+### 3. Try with real Markdown notes in a test vault
 
-- The default working day is `09:00-18:00`. Each event gets 15 minutes on either side. A gap must last at least 45 minutes. Adjust all three values or hide the brief in settings.
-- Overlapping and overnight events block time. An event with only a start time takes 30 minutes. All-day entries and deadlines with only a start time leave the day open. Check all-day commitments before booking a gap.
-- Suggestions for today start at the next quarter hour or later. The dashboard reads only your local notes and makes no external calendar requests.
+To verify real file updates and source-note sync in a test vault, create these two notes and replace **`2026-12-17`** with **today's date** (`YYYY-MM-DD`, e.g. `2026-12-17`):
 
-### Following up
-
-Choose **Waiting** or **Delegated** in **Add task** and optionally set a follow-up date. You can also use plain Markdown.
+**`Todays Home Inbox.md`** (2 scheduled meetings)
 
 ```markdown
-- [ ] Confirm attendance #waiting (follow-up: 2026-12-15)
-- [ ] Order coffee #delegated 📅 2026-12-18
+## 2026-12-17
+
+### Schedule
+- 09:00-10:00 Team standup
+- 11:00-12:00 Client sync
 ```
 
-**Follow up now** shows open tasks with a follow-up date of today or earlier. A follow-up date alone creates no deadline. Tasks with a separate due date still appear in deadline views. The **Through Sunday** filter uses due dates from today through the end of this week. Filters appear when matching tasks exist.
+**`Proposal.md`** (1 task due today + 1 waiting-on task)
 
-The parser also recognizes `#返信待ち`, `#承認待ち`, `#他担当` and `follow-up: YYYY-MM-DD` in Waiting On checkboxes. A follow-up date implies **Waiting** unless the task is delegated.
+```markdown
+## Launch plan
 
-### From notes to actions
+- [ ] Finish proposal 📅 2026-12-17
+- [ ] Confirm budget numbers #waiting (follow-up: 2026-12-17)
+```
 
-- Use the list-plus button beside a note to review the title, due date and responsibility before saving a task for the selected day. The original note stays in place. The plugin checks for an identical open task in the inbox before adding a copy.
-- **Log decision** saves a decision and its reason together under the selected day's notes. Search your vault for `#decision` to find earlier decisions.
+**What you should see when you open `Todays Home.md`:**
+- **Daily brief** surfaces `Finish proposal` (`Today`) as your top priority — while keeping the `#waiting` task out of your personal priorities.
+- **Today's schedule** lists `09:00–10:00 Team standup` and `11:00–12:00 Client sync`.
+- **Time to focus** shows open slots within your working hours (`09:00-18:00` by default). With default `45 min` minimum gap and `15 min` buffer, an afternoon slot (`12:15–18:00`) appears; set **Minimum gap** to `30` in Settings (or **Buffer** to `0`) to also surface the `10:15–10:45` slot between the two morning meetings. *(Tip: if you test after 18:00, tap `›` to preview tomorrow's focus slots.)*
+- **Follow up now `1`** appears in the header pills and task filters for `Confirm budget numbers`.
+- Checking off `Finish proposal` on the dashboard updates `- [ ]` to `- [x]` directly inside `Proposal.md` (with a 6-second **Undo** toast).
 
 ---
 
-## Storage note format
+## Desktop & mobile screenshots
+
+### Desktop overview
+
+![Todays Home desktop dashboard](docs/screenshot.png)
+
+Full morning dashboard on desktop: date navigation, summary jump pills, **Daily brief** with priorities and clickable **Time to focus** slots, live **Today's schedule** (`Now` highlight), **Deadlines**, searchable/filterable **Open tasks** (`Mine`, `Waiting`, `Follow up now`), and **Today's notes**.
+
+### Source-note sync
+
+![Todays Home synced with source Markdown notes](docs/source-sync.png)
+
+Checking off `Finish proposal` on the dashboard updates `- [ ]` to `- [x]` in `Proposal.md` (with a 6-second **Undo** toast), while booking `10:15–10:45` writes directly to `Todays Home Inbox.md` as plain Markdown.
+
+### Mobile layout
+
+![Todays Home mobile layout](docs/mobile.png)
+
+Compact mobile layout with a 2×2 quick-capture grid, tap-friendly checkboxes, non-clickable item text to prevent accidental taps while scrolling, and dedicated `↗` buttons to open source lines.
+
+---
+
+## Features & detailed settings
+
+### Core features
+
+- **Zero dependencies (completely standalone)**: Works out of the box in any vault — no Daily Notes plugin, Periodic Notes, Dataview, or special folder structure required.
+- **Daily brief**: Shows up to three personal priorities and three available focus slots. Open the source of a priority or select a time range to open **Add event** pre-filled.
+- **Follow-ups**: Keep `#waiting` and `#delegated` tasks separate from your own priorities. A **Follow up now** counter jumps straight to items whose follow-up date has arrived.
+- **Date navigation**: Step smoothly between previous and next days (`‹` / `›`) with a one-tap **Today** button. Schedule and notes reflect the selected date (and quick capture targets that date), while deadlines and open tasks stay anchored to today.
+- **Smart daily schedule**: Add events directly from the dashboard with an explicit **All day** toggle, time ranges (`09:00-10:30`, including overnight ranges like `23:00-01:00`), start times (`14:00`), and optional deadline flags. Automatically sorts all-day events first followed by chronological order (configurable), highlights **Now** or **Next**, and dims finished events.
+- **Upcoming deadlines**: Combines deadline-flagged schedule events and tasks due within the configured window (default: 7 days), sorted chronologically with urgency badges (`Today`, `Tomorrow`, `In 3d`).
+- **Open tasks with instant search & filters**: Scans open checkboxes (`- [ ] ...`) across your entire vault (or specified folders).
+  - Live multi-term search across task text, note name, heading, and due date (with a quick clear button).
+  - One-tap filter chips (`All`, `Overdue`, `Due today`, `Through Sunday`, `With due date`, `Mine`, `Waiting`, `Delegated`, `Follow up now`, and individual notes).
+  - Switch between **By note** (grouped & collapsible) and **By due date** — both layout mode and collapsed groups are remembered across sessions.
+  - Direct checkbox completion updates `- [ ]` to `- [x]` in the source note (with a 6-second **Undo** toast and external-edit conflict guard) and displays a **Done** pill count for the viewed date.
+- **Quick notes & decisions**: Capture dated notes (up to 2 indent levels), promote a note into a task with review (keeping the original note), and log decisions with their reasons under `#decision`.
+- **Live open-editor sync**: Reads directly from open Markdown source/Live Preview editors so edits appear immediately without waiting for delayed disk writes.
+- **Accidental-tap prevention**: Item text is non-clickable so you can scroll, select, and copy text freely on mobile and desktop. Dedicated `↗` buttons open the exact source line (`Cmd/Ctrl + click` or middle-click for a new tab).
+- **Plain Markdown storage**: Everything captured from the dashboard is stored in a single plain Markdown note (`Todays Home Inbox.md` by default, created automatically) organized by date headings (`## YYYY-MM-DD`).
+
+### Planning your day
+
+The **Daily brief** starts with deadline events for the day, then your overdue and due tasks, undated tasks in today's inbox, and upcoming tasks within the next seven days (or your shorter deadline window). **Mine** includes tasks without a waiting or delegated marker. On a future date, the preview shows only priorities for that date; past dates hide the brief.
+
+**Time to focus** calculates gaps from the timed events in your storage note. Select a gap to open the event form with the date and times filled in.
+
+- Default working day: `09:00-18:00`, with a `15`-minute buffer before and after each event and a `45`-minute minimum gap. Adjust all three values or hide the brief in Settings.
+- Overlapping and overnight events block time. An event with only a start time reserves 30 minutes. All-day entries and deadlines with only a start time leave the day open.
+- Suggestions for today start at the next quarter hour or later. The dashboard reads only your local notes and makes no external network requests.
+
+### Following up
+
+Choose **Waiting** or **Delegated** in **Add task** and optionally set a follow-up date, or write plain Markdown:
+
+```markdown
+- [ ] Confirm attendance #waiting (follow-up: 2026-12-17)
+- [ ] Order coffee #delegated 📅 2026-12-18
+```
+
+**Follow up now** shows open tasks with a follow-up date of today or earlier. A follow-up date alone does not create a deadline; tasks with a separate due date still appear in deadline views. The parser also recognizes `#返信待ち`, `#承認待ち`, `#他担当`, and `follow-up: YYYY-MM-DD` in Waiting On checkboxes.
+
+### From notes to actions
+
+- Use the list-plus button beside a note to review the title, due date, and responsibility before saving a task for the selected day. The original note stays in place, and duplicate open tasks in the inbox are prevented.
+- **Log decision** saves a decision and its reason together under the selected day's notes. Search your vault for `#decision` to find earlier decisions.
+
+### Storage note format
 
 All entries added from the dashboard are stored as standard Markdown in your configured storage note (default: `Todays Home Inbox.md`), with newest dates at the top:
 
 ```markdown
-## 2026-12-10
+## 2026-12-17
 
 ### Schedule
-- All day Release prep
-- 09:30-10:30 Design sync
-- 13:00-13:45 Sprint review
-- 14:00 Submit release notes (deadline)
+- 09:00-10:00 Team standup
+- 10:15-10:45 Finish proposal
+- 11:00-12:00 Client sync
 
 ### Notes
-- Follow up on design feedback
+- Share revised timeline after the client sync
 
 ### Tasks
-- [ ] Prepare slides 📅 2026-12-11
+- [ ] Send meeting notes 📅 2026-12-18
 ```
 
-You can also edit this note directly in Markdown anytime, and open tasks from any other note in your vault are aggregated automatically.
-
-### Task due dates
+#### Task due dates
 
 Recognized automatically inside any open task across your vault:
 
@@ -103,7 +163,7 @@ Recognized automatically inside any open task across your vault:
 - `due: YYYY-MM-DD`
 - Localized labels: `截止: YYYY-MM-DD`, `Frist: YYYY-MM-DD`, `срок: YYYY-MM-DD`, `期限: YYYY-MM-DD` / `期限：YYYY-MM-DD`
 
-### Excluding a checklist section
+#### Excluding a checklist section
 
 Place the ignore comment directly under a heading to exclude checklists under that heading (including subheadings) from both Open tasks and Deadlines:
 
@@ -113,46 +173,46 @@ Place the ignore comment directly under a heading to exclude checklists under th
 - [ ] Items under this heading will not appear in Todays Home
 ```
 
----
-
-## Commands
+### Commands
 
 | Command | Action |
 | :--- | :--- |
 | `Todays Home: Open home` | Open (or create) the home note in Reading view |
+| `Todays Home: Try sample` | Open an interactive, in-memory sample day without modifying your vault |
 | `Todays Home: Add event` | Add a timed, all-day, or deadline event for any date |
 | `Todays Home: Add note` | Add a quick note under today's section |
-| `Todays Home: Add task` | Add a task (with optional due date) under today's section |
-| `Todays Home: Log decision` | Record a decision and the reason in today’s notes |
+| `Todays Home: Add task` | Add a task (with optional due date, responsibility, and follow-up date) |
+| `Todays Home: Log decision` | Record a decision and its reason in today's notes |
 | `Todays Home: Open inbox note` | Open (or create) the storage note directly at today's section |
 
----
+### Settings overview
 
-## Settings overview
-
-- **Display language**: `Auto` (follows app language), `English`, `简体中文`, `Deutsch`, `Русский`, or `日本語`
-- **Language presets**: One-click starter templates for all 5 supported languages
+- **Display language**: `Auto` (follows app language via `getLanguage()`), `English`, `简体中文`, `Deutsch`, `Русский`, or `日本語`
+- **Language presets**: One-click starter templates for note paths and headings in all 5 supported languages
 - **Dashboard & storage**: Home note path, storage note path, and heading names (`Schedule`, `Notes`, `Tasks`)
 - **Tasks & deadlines**: Scan entire vault or specified folders, excluded folders, deadline window (1–90 days), schedule deadline keywords, section ignore comment
-- **Daily brief** controls visibility, working hours, minimum gap and buffer time
+- **Daily brief**: Show/hide brief, working hours (`09:00-18:00`), minimum gap (minutes), buffer around events (minutes)
 - **Display**: Sort schedule by time, show/hide footer hint
 
 ---
 
-## What's new in 1.2.0
+## Changelog
 
-- Plan your day from a short list of priorities and editable time slots.
-- Filter by responsibility, follow-up date or deadlines through Sunday.
-- Turn a note into a task after review and record decisions with their reasons.
-- Keep your existing inbox, headings, filters and display preferences. No migration is required.
+### 1.3.0
 
-## What's new in 1.1.0
+- Added built-in **Try sample** interactive demo mode accessible from the initial empty dashboard and the `Todays Home: Try sample` command.
+- Demo mode generates a today-anchored sample day in memory across all 5 languages, keeps a persistent **Showing sample** / **Exit** bar visible, supports in-memory event booking, task completion, Undo, and read-only source Markdown preview (`↗`), and discards all changes on exit without touching real notes or settings.
+- Updated README with a 20-second morning workflow GIF, step-by-step walkthrough, test-vault Markdown sample, and desktop / source-sync / mobile screenshots.
 
-- Added **date navigation** (`‹` / `›` and **Today** return button) so you can browse and capture schedule/notes for any date while keeping deadlines anchored to today.
-- Added **chronological schedule sorting** (with a toggle in Settings), **Next** indicator for the upcoming event, overnight range support (`23:00-01:00`), and the wired **All day** toggle in the Add event modal.
-- Added **live task search** (multi-term AND filter without dropping focus), **`Overdue` / `Due today` quick chips** (and jumping directly to `Overdue` from the header badge), a **Done** pill showing completed tasks for the viewed date, **persisted view state** (`By note` / `By due date` and collapsed groups), and the **`Open inbox note`** command.
-- Hardened edge cases: immediate live-editor reads for open source notes, ignoring non-Markdown vault events, preserving brackets outside `[due:: YYYY-MM-DD]` and skipping invalid dates, keeping content when leading `---` frontmatter is unclosed, normalizing multi-line pasted input, and falling back to the first configured custom deadline keyword.
-- Updated `docs/screenshot.png` to reflect the `Todays Home` v1.1.0 layout.
+### 1.2.0
+
+- Added **Daily brief** with up to 3 priorities and clickable **Time to focus** slots.
+- Added responsibility & follow-up filtering (`Mine`, `Waiting`, `Delegated`, `Follow up now`, `Through Sunday`).
+- Added note-to-task promotion and **Log decision** capture.
+
+### 1.1.0
+
+- Added date navigation (`‹` / `›` and **Today**), chronological schedule sorting, **Next** highlight, overnight range support, live task search, quick filter chips, **Done** count pill, persisted view state, live open-editor reads, and `Open inbox note`.
 
 ---
 
@@ -166,21 +226,28 @@ Todays Home is free and open source under the MIT License. If it helps your dail
 
 ## 日本語概要
 
-**Todays Home** は、**他のプラグイン（Daily Notes 等）に一切依存せず単体で完結する**、PC・モバイル両対応のダッシュボードプラグインです。
+今日が締切のタスクを確認し、会議の合間に作業時間を確保。ホームで完了すると、元のノートにも反映されます。
 
-- **今日の要点**に、当日の締切と自分のタスクから優先項目を最大3件表示します。作業時間の候補を押すと、その時間帯を入力した予定の追加画面が開きます。初期設定は作業時間帯が `09:00-18:00`、予定前後の余裕が各15分、最短の候補が45分です。
-- **今週中・自分の担当・返信待ち・他担当・要再確認**で絞り込めます。再確認日を迎えたタスクには「要再確認」が付きます。`#返信待ち`、`#承認待ち`、`#他担当`、`follow-up: YYYY-MM-DD` にも対応します。
-- メモ右端のボタンから内容を確認してタスクを作成できます。元のメモは残ります。「決定を記録」では、決めたことと理由をその日のメモに `#decision` 付きで保存します。
-- **日付切替・予定・締切・未完了タスク・メモ**を1画面に集約し、ダッシュボードから直接「予定を追加（終日トグル・締切フラグ対応）」「メモを追加」「タスクを追加」できます。
-- 予定は終日優先＋時刻順で自動整列（設定でオフ可能）し、`進行中` / `次` / `締切` バッジを表示します。タスク欄ではリアルタイム検索、`期限切れ` / `今日期限` チップ、表示順・折りたたみ状態の自動保存、完了数の表示に対応しています。
-- 追加した予定・メモ・タスクは1つの標準Markdownノート（デフォルト `Todays Home Inbox.md`、日本語プリセット時は `今日のホーム記録.md`）に日付見出し（`## YYYY-MM-DD`）ごとへ自動保存されます。Vault内の他ノートにある未完了タスク（`- [ ]`）も自動で集計されます。
-- 本文は誤タップ防止のため非リンク設計になっており、右端の `↗` ボタンから元ノートの該当行へ移動できます。
+Daily Notes などの他プラグインに依存せず単体で動作し、PC・モバイル両対応、5言語（英語・簡体字中国語・ドイツ語・ロシア語・日本語）に対応しています。
+
+### はじめ方と体験方法
+
+1. リボンの**家のアイコン**をクリックするか、コマンドパレットから **`Todays Home: Open home`**（日本語UIでは `Todays Home: ホームを開く`）を実行してホームを開きます。
+2. **実ノートを変更せずに試す（デモモード）**：初回画面の **「デモを試す」** ボタン、またはコマンド **`Todays Home: Try sample`**（日本語UIでは `Todays Home: デモを試す`）から体験できます。当日の日付基準でサンプルを生成し、常に「サンプルを表示中」「終了」バーを表示します。空き時間からの予定追加・タスク完了・元に戻す・元ノートのMarkdownプレビュー（`↗`）はすべてメモリ内で完結し、終了時に破棄されます。
+3. **テスト用Vaultで実ノート連動を試す**：上の「Try with real Markdown notes in a test vault」にある2つのMarkdown（予定2件、今日期限のタスク1件、返信待ち1件）の日付 `2026-12-17` を今日の日付（`YYYY-MM-DD`）に置き換えて作成すると、今日の要点への表示・空き時間候補・ホームでの完了が元ノートの `- [x]` へ反映される動きを確認できます。
+
+### 主な機能
+
+- **今日の要点**：当日の締切と自分の優先タスクを最大3件、予定の合間の作業時間候補を最大3件表示します。候補を押すと時刻が入力された予定追加画面が開きます。
+- **担当別・再確認フィルタ**：`今週中` / `自分の担当` / `返信待ち` / `他担当` / `要再確認` で絞り込めます。`#返信待ち`、`#承認待ち`、`#他担当`、`follow-up: YYYY-MM-DD` に対応します。
+- **メモのタスク化・決定の記録**：メモ右端のボタンから内容を確認してタスクを作成でき（元メモは残ります）、「決定を記録」で決めたことと理由を `#decision` 付きで保存できます。
+- **誤タップ防止＆単一Markdown保存**：本文は非リンク設計でスクロールやコピーがしやすく、右端の `↗` ボタンで元ノートの該当行を開きます。ダッシュボードからの入力は標準Markdownノート（デフォルト `Todays Home Inbox.md`、日本語プリセット時は `今日のホーム記録.md`）へ日付見出しごとに保存されます。
 
 ---
 
 ## Development
 
-Run `node --test tests/dashboard.test.cjs` from the repository root. The tests use the Node.js standard library and an in-memory vault.
+Run `node --test tests/dashboard.test.cjs` from the repository root. The tests use only the Node.js standard library and an in-memory vault.
 
 ## License
 

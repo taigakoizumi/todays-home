@@ -11,16 +11,23 @@ class TFile {
 }
 class MarkdownView {}
 const obsidian = {
-  TFile, MarkdownView, Plugin: class { constructor(app) { this.app = app; } },
+  TFile, MarkdownView, ItemView: class { constructor(leaf) { this.leaf = leaf; } },
+  Plugin: class {
+    constructor(app) { this.app = app; }
+    registerView() {}
+  },
   Modal: class {}, PluginSettingTab: class {}, MarkdownRenderChild: class {},
+  Notice: class { hide() {} },
   normalizePath: path => path, getLanguage: () => 'en',
 };
 const source = readFileSync(join(__dirname, '..', 'main.js'), 'utf8');
 const {
-  PluginClass, DEFAULT_SETTINGS, MESSAGES, buildRuntimeConfig, readNote, taskFilters, taskStatus,
+  PluginClass, DEFAULT_SETTINGS, MESSAGES, DEMO_CONTENT, DEMO_VIEW_TYPE, DEMO_CLOCK_MINUTES,
+  DemoSession, TodaysHomeView, buildDashboardState, buildRuntimeConfig, readNote, taskFilters, taskStatus,
   parseWorkHours, busyIntervals, focusSlots, dailyPriorities, compareTasksByDue, memoDraft, isScanSourcePath,
 } = vm.runInNewContext(source + `
-  ({ PluginClass: module.exports, DEFAULT_SETTINGS, MESSAGES, buildRuntimeConfig, readNote,
+  ({ PluginClass: module.exports, DEFAULT_SETTINGS, MESSAGES, DEMO_CONTENT, DEMO_VIEW_TYPE, DEMO_CLOCK_MINUTES,
+    DemoSession, TodaysHomeView, buildDashboardState, buildRuntimeConfig, readNote,
     taskFilters, taskStatus, parseWorkHours, busyIntervals, focusSlots, dailyPriorities,
     compareTasksByDue, memoDraft, isScanSourcePath })
 `, { module: {}, require(name) { assert.equal(name, 'obsidian'); return obsidian; }, console });
@@ -39,12 +46,22 @@ test('release metadata and all five message dictionaries stay aligned', () => {
   const manifest = require('../manifest.json');
   assert.equal(require('../versions.json')[manifest.version], manifest.minAppVersion);
   assert.equal(manifest.isDesktopOnly, false);
+  assert.ok(manifest.description.endsWith('.'));
+  assert.ok(!/obsidian|plugin/i.test(manifest.description));
   assert.deepEqual(Object.keys(MESSAGES).sort(), ['de', 'en', 'ja', 'ru', 'zh']);
+  assert.deepEqual(Object.keys(DEMO_CONTENT).sort(), ['de', 'en', 'ja', 'ru', 'zh']);
   for (const t of Object.values(MESSAGES)) {
     assert.deepEqual(Object.keys(t).sort(), Object.keys(MESSAGES.en).sort());
     for (const key of Object.keys(t)) {
       assert.equal(typeof t[key], typeof MESSAGES.en[key], key);
       assert.ok(t[key], key);
+    }
+  }
+  for (const demo of Object.values(DEMO_CONTENT)) {
+    assert.deepEqual(Object.keys(demo).sort(), Object.keys(DEMO_CONTENT.en).sort());
+    for (const key of Object.keys(demo)) {
+      assert.equal(typeof demo[key], 'string', key);
+      assert.ok(demo[key].trim(), key);
     }
   }
 });
@@ -196,4 +213,124 @@ test('two open tasks may share a title if the deadlines differ', async () => {
   assert.equal(tasks[0].owner, 'delegated');
   assert.equal(tasks[0].followUp, '2026-12-16');
   assert.deepEqual(Array.from(tasks, task => task.due).sort(), ['2026-12-18', '2026-12-19']);
+});
+
+test('in-memory sample session exposes priorities, focus slots, event capture and undo across all 5 locales', () => {
+  const sampleDay = '2026-12-17';
+  for (const locale of ['en', 'zh', 'de', 'ru', 'ja']) {
+    const restrictive = buildRuntimeConfig({
+      ...DEFAULT_SETTINGS,
+      showBrief: false,
+      taskScope: 'folders',
+      taskFolders: 'PrivateOnly',
+      workHours: '20:00-22:00',
+      minGap: 120,
+      buffer: 45,
+    }, locale);
+    const session = new DemoSession(restrictive, sampleDay);
+    const state = buildDashboardState(session.readNotes(), {
+      config: session.config,
+      day: sampleDay,
+      activeDay: sampleDay,
+      updatedAt: '09:30',
+    });
+
+    assert.equal(state.selectedSchedule.length, 2, locale);
+    assert.equal(state.tasks.length, 3, locale);
+
+    const priorities = dailyPriorities(state.selectedSchedule, state.tasks, sampleDay, sampleDay, 7);
+    assert.equal(priorities[0].path, DEMO_CONTENT[locale].projectNotePath, locale);
+    assert.equal(priorities[0].due, sampleDay, locale);
+    assert.ok(priorities[0].text.includes(DEMO_CONTENT[locale].taskToday), locale);
+
+    const slotsBefore = Array.from(focusSlots(state.intervals, session.config, DEMO_CLOCK_MINUTES));
+    assert.deepEqual(slotsBefore, ['10:15–10:45', '12:15–18:00'], locale);
+
+    const filterCounts = Object.fromEntries(taskFilters(state.tasks, sampleDay, session.config.t).map(f => [f.key, f.count]));
+    assert.equal(filterCounts.waiting, 1, locale);
+    assert.equal(filterCounts.follow, 1, locale);
+
+    // Book the gap between the 10:00-ending meeting and 11:00-starting meeting
+    assert.equal(session.captureEvent({ day: sampleDay, text: DEMO_CONTENT[locale].taskToday, time: '10:15–10:45' }), true);
+    const afterBook = buildDashboardState(session.readNotes(), {
+      config: session.config,
+      day: sampleDay,
+      activeDay: sampleDay,
+      updatedAt: '09:30',
+    });
+    assert.equal(afterBook.selectedSchedule.length, 3, locale);
+    assert.deepEqual(Array.from(focusSlots(afterBook.intervals, session.config, DEMO_CLOCK_MINUTES)), ['12:15–18:00'], locale);
+
+    // Complete and undo the priority task in memory
+    const target = afterBook.tasks.find(task => task.due === sampleDay);
+    assert.ok(target, locale);
+    assert.equal(session.toggleTask(target, true), true, locale);
+    assert.match(session.files.get(DEMO_CONTENT[locale].projectNotePath), /- \[x\] /);
+    assert.equal(session.toggleTask(target, false), true, locale);
+    assert.match(session.files.get(DEMO_CONTENT[locale].projectNotePath), /- \[ \] /);
+  }
+});
+
+test('entering and exiting demo mode never writes vault files or plugin settings', async () => {
+  const { plugin, files } = blankVault();
+  const openedViews = [];
+  let savedSettingsCount = 0;
+  plugin.saveData = async () => { savedSettingsCount++; };
+  plugin.app.workspace.getLeavesOfType = () => [];
+  plugin.app.workspace.getLeaf = () => ({
+    setViewState: async state => { openedViews.push(state); },
+  });
+
+  // Running Try sample command from a blank vault opens standalone demo view without creating any .md file
+  await plugin.openDemo();
+  assert.equal(files.size, 0);
+  assert.equal(savedSettingsCount, 0);
+  assert.equal(openedViews.length, 1);
+  assert.equal(openedViews[0].type, DEMO_VIEW_TYPE);
+  assert.equal(openedViews[0].active, true);
+
+  // Entering and exiting demo inside an existing view restores real UI state and leaves vault/settings untouched
+  const realFile = new TFile('Work.md', '- [ ] Real task 📅 2026-12-20\n');
+  realFile.stat = { mtime: 1, size: realFile.content.length };
+  files.set(realFile.path, realFile);
+  plugin.app.vault.cachedRead = async file => file.content;
+
+  const view = new TodaysHomeView({}, plugin, 'Todays Home.md');
+  view.render = () => {};
+  view.selectedDay = '2026-12-18';
+  view.taskFilter = 'due';
+  view.taskQuery = 'Real';
+  view.taskMode = 'due';
+  view.collapsedGroups = new Set(['dated']);
+
+  await view.enterDemo('2026-12-17');
+  assert.ok(view.demo);
+  assert.equal(view.state.tasks.length, 3);
+  assert.ok(!view.state.tasks.some(task => task.path === 'Work.md'));
+
+  // Changing UI state during demo does not persist settings
+  view.taskMode = 'due';
+  view.collapsedGroups.add('Proposal.md');
+  view.persistUiState();
+  assert.equal(savedSettingsCount, 0);
+
+  // Mutating demo notes in memory leaves real vault untouched
+  view.demo.captureEvent({ day: '2026-12-17', text: 'Finish proposal', time: '10:15–10:45' });
+  await view.refresh();
+  assert.equal(view.state.selectedSchedule.length, 3);
+  assert.equal(files.size, 1);
+  assert.equal(files.get('Work.md').content, '- [ ] Real task 📅 2026-12-20\n');
+
+  // Exiting demo restores real UI state and reloads real vault only
+  await view.exitDemo();
+  assert.equal(view.demo, null);
+  assert.equal(view.selectedDay, '2026-12-18');
+  assert.equal(view.taskFilter, 'due');
+  assert.equal(view.taskQuery, 'Real');
+  assert.equal(view.taskMode, 'due');
+  assert.deepEqual(Array.from(view.collapsedGroups), ['dated']);
+  assert.equal(view.state.tasks.length, 1);
+  assert.equal(view.state.tasks[0].path, 'Work.md');
+  assert.equal(files.size, 1);
+  assert.equal(savedSettingsCount, 0);
 });
